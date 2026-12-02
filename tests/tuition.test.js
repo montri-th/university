@@ -40,6 +40,15 @@ test('the axis is the published thresholds: 0 at the start, each band a quarter,
   assert.ok(axisPos(top + 50000, top) <= 1, 'above the top sits at the end, never beyond the track');
 });
 
+test('an amount in the first three bands does not move when a larger one joins: the axis top only stretches the last band', () => {
+  for (const v of [2000, 11600, 15000, 17200, 29999, 30000, 45000, 59999, 60000]) {
+    assert.equal(axisPos(v, 120000), axisPos(v, 500000), `${v} holds its place`);
+    assert.equal(priceIndex(v, 120000), priceIndex(v, 500000), `${v} keeps its colour`);
+  }
+  assert.ok(axisPos(90000, 500000) < axisPos(90000, 120000), 'inside the last band a higher top moves a value left');
+  assert.equal(axisPos(60000, 500000), 0.75, 'the three published thresholds stay at a quarter, a half and three quarters');
+});
+
 test('colour comes from the amount, not its rank: the same baht is the same sample in every panel', () => {
   const top = 120000;
   assert.equal(priceFill(19000, top), priceFill(19000, top));
@@ -65,7 +74,7 @@ test('data/tuition.json: one grain, positional figures in order, every held amou
     if (r.q) {
       const [min, p25, med, p75, max] = r.q;
       assert.ok(min <= p25 && p25 <= med && med <= p75 && p75 <= max, `${key}: the five values are in order`);
-      assert.ok(min > 0 && max < raw.meta.unitCheckMin, `${key}: every plotted amount is under the held threshold`);
+      assert.ok(min > 0, `${key}: every plotted amount is a real figure`);
       assert.ok(max <= t.axisTop, `${key}: inside the axis`);
       values += r.v;
     } else {
@@ -73,7 +82,7 @@ test('data/tuition.json: one grain, positional figures in order, every held amou
     }
     for (const f of r.faculties) {
       assert.ok(f.min <= f.med && f.med <= f.max, `${key} ${f.name}: in order`);
-      assert.ok(f.max < raw.meta.unitCheckMin && f.n > 0 && f.name, `${key} ${f.name}: a named faculty with amounts`);
+      assert.ok(f.n > 0 && f.name, `${key} ${f.name}: a named faculty with amounts`);
       assert.ok(f.min >= r.q[0] && f.max <= r.q[4], `${key} ${f.name}: inside its institution’s own range`);
       faculties++;
     }
@@ -83,9 +92,11 @@ test('data/tuition.json: one grain, positional figures in order, every held amou
   }
   assert.equal(values, raw.meta.counts.values);
   assert.equal(faculties, raw.meta.counts.faculties);
-  assert.ok(raw.meta.counts.unitCheck > 0, 'the held amounts are counted, not dropped silently');
-  assert.equal(raw.meta.counts.unitCheck, [...t.byUni.values()].reduce((n, r) => n + r.uc, 0)
-    + (raw.meta.counts.institutions - raw.meta.counts.linked) * 0, 'every held amount belongs to a listed institution');
+  // an amount at or above the review threshold is read against the institution's own notice before it is published;
+  // `uc` counts the ones still unresolved, which the panel names and the figures leave out
+  assert.equal(raw.meta.counts.unitCheck, [...t.byUni.values()].reduce((n, r) => n + r.uc, 0), 'held amounts are counted');
+  const big = [...t.byUni.values()].filter(r => r.q && r.q[4] >= raw.meta.unitCheckMin);
+  for (const r of big) assert.equal(r.uc, 0, 'an amount above the review threshold is published only once its notice confirms it');
 });
 
 test('every institution with a figure is one in the student file, and its faculties are the notice’s own names', () => {

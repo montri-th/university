@@ -12,9 +12,11 @@ aggregates arrive as two text files whose rows are:
 
 Only bachelor's-degree rows whose programme type the notice calls regular ("ภาคปกติ") carry into min/median/max:
 one grain, one comparable figure. The other rows stay as counts beside it (ty/lv), so a reader can see how much of
-an institution's notice the figure speaks for. Amounts at or above UNIT_CHECK_MIN are whole-programme or per-year
-totals wearing a per-semester label (four of 1,395 in this reading, all at one institution, against a 99th
-percentile of 60,600): they are counted in `uc` and left out of the figures, never shown as a per-semester price.
+an institution's notice the figure speaks for. An amount at or above UNIT_CHECK_MIN is read against the institution's
+own notice before it is published, because at that distance from the rest (a 99th percentile of 60,600) a
+per-semester label is worth checking. `uc` counts the ones still unresolved, which the panel names and leaves out of
+the figures; an amount the notice confirms carries like any other. In this reading all four such amounts were
+checked on 2026-12-02 and confirmed, so `uc` is 0.
 
 Positional values only — the smallest, the quartiles, the largest, each one an amount a notice actually states.
 Nothing here is a mean, and no figure crosses an institution: the published notices price a programme at a

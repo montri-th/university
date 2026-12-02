@@ -101,15 +101,18 @@ A second, separate reading of fees, at its own grain, from the tab the research 
   over) as four equal segments, starting at 0 and ending at the largest amount read. The thresholds are the unit of
   meaning here, and most Thai bachelor's fees sit in one narrow band that a plain linear axis would squeeze to a tenth of
   the width. Every boundary is labelled on screen.
-- **Held amounts**: 4 of the 1,395 read state 150,000 บาท or more, against a 99th percentile of 60,600 and a median of
-  about 20,000 for the whole regular-track set. All four are at one institution, in three health-science faculties. They
-  are counted (`uc`), named on the panel as what they are — “อีก N รายการระบุยอดตั้งแต่ 150,000 บาทขึ้นไป อยู่นอกช่วง
-  ต่อภาคนี้” — and left out of the figures; never clamped onto the end of the ramp (LDS `price`: “explicit; never
-  silently clamp”), and never called wrong on screen. The research team checked the institution's own notice on
-  2026-12-02 and reports the amounts are per semester as the tab states, so the open question is the **track**: a
-  regular-track label on an amount of that size fits a special or international project rather than ภาคปกติ. Until the
-  notice settles which, the conservative reading holds, and it is the same either way for the institution's regular-track
-  figures.
+- **Amounts far from the rest**: an amount at or above 150,000 บาท is read against the institution's own notice before
+  it is published, because at that distance from the rest (a 99th percentile of 60,600 and a median near 20,000) a
+  per-semester, regular-track label is worth checking. Four were found, all at one institution. The research team opened
+  the notice on 2026-12-02 and confirmed every one: the medical joint programme at 150,000 for year 1 and 200,000 for
+  years 4–6, the bilingual dentistry programme at 500,000, and the pharmacy joint programme at 150,000 — all per
+  semester, and all printed under the notice's own ภาคปกติ heading. They are published like any other amount. `uc`
+  counts the ones a notice has not settled; the panel names those and the figures leave them out, never clamped onto the
+  end of the ramp (LDS `price`: “explicit; never silently clamp”). In this reading `uc` is 0.
+- **Why the axis survives that**: the band axis is what makes a 500,000 reading safe to publish beside a 15,000 one.
+  The first three segments are fixed by the published thresholds, so every amount under 60,000 — which is 99% of them —
+  keeps exactly the same position and the same colour whether the largest amount read is 120,000 or 500,000. Only the
+  last segment stretches (`tests/tuition.test.js`).
 - **Colour**: LDS 0.9.7 `price` (ราคา), the sample of the amount's own position on that axis, so the same baht is the same
   colour in every panel. Colour never carries alone: the bar's position, the figure beside it and the row's accessible
   name say the same thing. A higher fee is magnitude — never quality, income or spending power (the family's own note,
