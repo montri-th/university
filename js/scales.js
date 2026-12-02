@@ -11,6 +11,9 @@
  *                 per-person ratio is drawn, and never an enrolment rate or a market size.
  *   `count`     — Landometer-Design-System-v0.9.7.md machine.analyticalScales (SHA-256 d3085cbc…96): reporting
  *                 units per province (“หน่วย”), a total with no denominator.
+ *   `price`     — same file, same release: “ราคา”, a value under one unit and one period. Tuition per semester as
+ *                 the universities' own notices state it (บาท/ภาค, tab 42_TUITION_TIERS), on the thresholds the
+ *                 research team published with it. Never a mean, never a quality or an income.
  * The EVID-05 treatments (zero outline, no-data ground) are the base `dataState` values for both families.
  *
  * All 41 samples (owner standing rule “Color scale ขอให้ใช้ 41 scales ตาม LDS เสมอ”, the CityMETER · Shopping
@@ -50,6 +53,30 @@ export const SUPPLY_SCALE = freeze({
   scaleVersion: '671112f34b878219faf90fb3fd07cc05a919c134d798ff40fbc8ab278273c497',
   themePolicy: 'identical-light-values-on-both-themes',
   roleHex: '#278E94', cue: freeze({shortLabel: 'SP', shape: 'square'}),
+});
+
+/**
+ * LDS 0.9.7 `price` (ราคา — “มูลค่าภายใต้หน่วยและช่วงเวลาเดียวกัน”, use: appraisal, rent, revenue, registered
+ * capital; light record, the dark record carries the same LUT and anchors — themePolicy). Published tuition per
+ * semester is a value under one unit and one period, so this is its family. Two rules of the family shape how this
+ * product reads it: `classificationMethod` is “consumer supplied with exact thresholds and unit”, so the thresholds
+ * are the research team's own published price bands (js/tuition.js TUITION_BANDS) with บาท/ภาค named beside every
+ * figure; and `outlierPolicy` is “explicit; never silently clamp”, so an amount whose unit does not hold is counted
+ * and named, never squeezed onto the top of the ramp. The family's own designNote is the reading: a higher price is
+ * magnitude, not benefit or desirability — this product never turns a fee into quality, income or spending power.
+ */
+export const PRICE_SCALE = freeze({
+  scaleId: 'price', kind: 'sequential', labelTh: 'ราคา (ค่าธรรมเนียมตามประกาศ ต่อภาค)',
+  anchors: freeze(['#F4F4DD', '#74C4C2', '#216D58']),
+  lut: freeze(['#F4F4DD', '#EEF2DC', '#E8EFDA', '#E2EDD9', '#DCEBD8', '#D6E8D6', '#D0E6D5', '#C9E3D4', '#C3E1D2', '#BDDFD1',
+    '#B7DCD0', '#B0DACE', '#AAD7CD', '#A4D5CC', '#9DD3CA', '#97D0C9', '#90CEC8', '#89CBC6', '#82C9C5', '#7BC6C3', '#74C4C2',
+    '#70BFBC', '#6CBBB7', '#68B6B1', '#63B2AC', '#5FADA6', '#5BA9A1', '#57A59B', '#53A096', '#4F9C91', '#4B978B', '#479386',
+    '#438F81', '#3F8B7C', '#3B8676', '#368271', '#327E6C', '#2E7A67', '#2A7562', '#25715D', '#216D58']),
+  noData: '#D5DAD6', zeroOutline: '#7D877F',
+  scaleVersion: 'a4fcda655f3e10c43e8deab212d7da20335392a87c823a390ab81a69d38cfccc',
+  themePolicy: 'identical-light-values-on-both-themes',
+  classificationMethod: 'consumer supplied with exact thresholds and unit',
+  outlierPolicy: 'explicit; never silently clamp',
 });
 
 /** The family of a measure: students → li.supply, reporting units → count. */

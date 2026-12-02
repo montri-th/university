@@ -900,3 +900,53 @@ td.num, th.num { text-align: right; }
 .map-panel.is-province-zoom .legend-context-item { display: inline-flex; }
 .legend-campus { box-sizing: border-box; width: 14px; height: 10px; border: 1.4px dashed var(--border-emphasis); border-radius: 2px; }
 .map-panel.is-province-zoom .legend-campus-item { display: none; }
+
+/* ---------- Published tuition (js/tuition.js) ----------
+   One axis for every panel: the research team's four published price bands, each an equal segment, so the same
+   baht sits in the same place everywhere. The bar is the range a notice states, the mark its median in the LDS
+   `price` sample of its own position. Colour never carries alone — position and the figure beside it say the same.
+   No decorative bracket and no coloured left rail (LDS); rows are separated by a hairline. */
+.fee-section .fee-sub { margin-top: 14px; }
+.fee-band { margin: 2px 0 10px; }
+.fee-headline { margin: 0 0 8px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.fee-headline-value { font-family: var(--font-display); font-size: 24px; line-height: 1.1; }
+.fee-headline-unit { font-size: 13px; color: var(--text-secondary); }
+.fee-headline-label { font-size: 12px; color: var(--text-metadata); }
+/* The axis: the boundary figures sit above their own position, the last one right-aligned at the end. */
+.fee-axis { position: relative; height: 15px; margin-bottom: 3px; font-size: 10px; color: var(--text-metadata); font-variant-numeric: tabular-nums; }
+.fee-axis-mark { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.fee-axis-mark::after { content: ''; position: absolute; left: 50%; top: 14px; width: 1px; height: 4px; background: var(--border-default); }
+.fee-axis-mark.is-last { transform: translateX(-100%); }
+.fee-axis-mark.is-last::after { left: auto; right: 0; }
+.fee-track { position: relative; display: block; height: 14px; background: var(--surface-soft); border: 1px solid var(--border-hairline); border-radius: 3px; }
+/* The three band boundaries as hairlines inside the track: the segments stay readable without a second legend. */
+.fee-track::before { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: 2px;
+  background: linear-gradient(to right, transparent calc(25% - 1px), var(--border-default) calc(25% - 1px), var(--border-default) 25%,
+    transparent 25%, transparent calc(50% - 1px), var(--border-default) calc(50% - 1px), var(--border-default) 50%,
+    transparent 50%, transparent calc(75% - 1px), var(--border-default) calc(75% - 1px), var(--border-default) 75%, transparent 75%); }
+/* The whole range is a line with a cap at each end (the cheapest and the dearest amount a notice states); the
+   middle half is the block over it; the median is the mark on top, in its own `price` sample. */
+.fee-span { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--border-emphasis); min-width: 2px; }
+.fee-span::before, .fee-span::after { content: ''; position: absolute; top: -4px; width: 2px; height: 10px; background: var(--border-emphasis); }
+.fee-span::before { left: 0; }
+.fee-span::after { right: 0; }
+.fee-mid { position: absolute; top: 2px; bottom: 2px; background: var(--surface-blue-tint); border: 1px solid var(--border-emphasis); border-radius: 2px; min-width: 3px; }
+.fee-median { position: absolute; top: -2px; width: 9px; height: 18px; margin-left: -4.5px; border: 2px solid var(--text-primary); border-radius: 2px; }
+.fee-range { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.fee-nowrap { white-space: nowrap; }
+.fee-strip { list-style: none; margin: 6px 0 0; padding: 0; }
+.fee-strip > li { border-bottom: 1px solid var(--border-hairline); }
+.fee-strip > li:last-child { border-bottom: 0; }
+.fee-row { display: grid; grid-template-columns: minmax(74px, 1fr) minmax(90px, 1.5fr) auto; align-items: center; gap: 8px;
+  width: 100%; padding: 7px 0; min-height: 40px; text-align: left; }
+.fee-row-link { background: none; border: 0; border-radius: 3px; }
+.fee-row-link:hover { background: var(--surface-alt); }
+.fee-name { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.fee-value { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.fee-more { margin: 8px 0 0; }
+@media (max-width: 480px) {
+  .fee-row { grid-template-columns: 1fr auto; grid-template-areas: 'name value' 'track track'; row-gap: 4px; }
+  .fee-name { grid-area: name; }
+  .fee-value { grid-area: value; }
+  .fee-row .fee-track { grid-area: track; }
+}

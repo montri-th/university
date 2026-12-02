@@ -81,6 +81,37 @@ The source details of a site say which rule made its link (`js/model.js#LINKS`).
 - Quality observations (228, `08_QUALITY`): framework, programme or faculty, status, dates, authority, source link — verbatim.
 - Fee coverage of a university (`26_FEE_COVERAGE`): how many fee lines the research team holds and from how many sources.
 
+## 6b. Published tuition per semester (0.1.11, `42_TUITION_TIERS`)
+
+A second, separate reading of fees, at its own grain, from the tab the research team built for it (“ระดับราคาค่าเทอม ·
+บาทต่อภาคการศึกษา”, academic years 2569–2570). It does not replace §6's fee lines and never mixes with them.
+
+- **Grain**: bachelor's degree, the programme type the notice calls “ภาคปกติ”, one amount per line of one notice for one
+  faculty in one year. 1,391 amounts of 2,825 rows read; 51 of the tab's 53 institutions are in the institution file,
+  34 of them state a per-semester bachelor's regular amount, across 260 faculties as the notices name them.
+- **Figures**: positional only — smallest, lower quartile, median, upper quartile, largest, each one an amount a notice
+  states. Nothing is summed, nothing is averaged, and no figure crosses an institution: the notices price a programme at
+  a faculty in a year, and that is the boundary each number keeps. A campus panel shows its **university's** figure,
+  named as the university's, because a notice prices a faculty, not a campus.
+- **Comparison** (what changes from the §6 rule, and only for this reading): a median may be read against other
+  institutions' medians, and the universe is named every time it is — “สูงกว่า N จาก M แห่งที่เก็บค่าเทอมได้”, with M the
+  institutions that have a figure, never the 170 in the file. The §6 fee lines are still never summed, averaged or
+  compared.
+- **Axis**: the research team's own four published price bands (under 15,000 · 15,000–30,000 · 30,000–60,000 · 60,000 and
+  over) as four equal segments, starting at 0 and ending at the largest amount read. The thresholds are the unit of
+  meaning here, and most Thai bachelor's fees sit in one narrow band that a plain linear axis would squeeze to a tenth of
+  the width. Every boundary is labelled on screen.
+- **Held amounts**: 4 of the 1,395 read state 150,000 บาท or more against a 99th percentile of 60,600 — a whole-programme
+  or per-year total under a per-semester label. They are counted (`uc`), named on the panel, and left out of the figures;
+  never clamped onto the end of the ramp (LDS `price`: “explicit; never silently clamp”). All four are at one institution
+  and are back with the research team.
+- **Colour**: LDS 0.9.7 `price` (ราคา), the sample of the amount's own position on that axis, so the same baht is the same
+  colour in every panel. Colour never carries alone: the bar's position, the figure beside it and the row's accessible
+  name say the same thing. A higher fee is magnitude — never quality, income or spending power (the family's own note,
+  and `li.spending_readiness` of the Location Intelligence Profile, which requires stated budget *and* purchase
+  intention, is a different measure this product does not publish).
+- **Not published**: the institutions' own notices, their addresses and the research sheet; the per-faculty join key.
+
 ## 6a. The Chula pilot in the research master (2026-11-12)
 
 The owner approved it at 07:56 (“ทำ pilot ที่จุฬาฯ”) after asking whether the faculties' own web pages could place them. Written into the research master itself, in place (tabs 10, 30, 31, 39; header map and row ids checked first, every block read back, then confirmed cell by cell in the next export: only the intended cells differ) — the demo reads it from that export, as always; nothing is patched in `data/`.
@@ -143,6 +174,8 @@ Owner 2026-11-12 07:31, VERBATIM: “ในต่างจังหวัดท�
 ## 13. Rebuild
 
 ```sh
+# 0. data/tuition.json — from two aggregate files of 42_TUITION_TIERS (the sheet is never committed)
+python3 -I scripts/build-tuition.py --uni <uni.txt> --fac <fac.txt> --checked <YYYY-MM-DD>
 # 1. The owner's .xlsx export of the research master (internal, never committed) → one CSV per tab
 python3 -I scripts/xlsx-to-csv.py <export.xlsx> <tabs-dir>
 # 2. The dataset (stops when a tab does not match the export manifest or a reconciliation fails)

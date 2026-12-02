@@ -8,7 +8,7 @@
  *
  * Checks (each one is a line in the report):
  *  - the source file SHA-256 is the approved d3085cbc…96 and its embedded machine JSON parses
- *  - count (records, “แห่ง”), light AND dark records: 41-sample LUT, anchors, scaleVersion, classes 3/5/7/9
+ *  - count (records, “แห่ง”) and price (ราคา — tuition per semester), light AND dark records: 41-sample LUT, anchors, scaleVersion, classes 3/5/7/9
  *    (identical on both themes) = js/scales.js; noData / zeroOutline of the light record = js/scales.js
  *  - the Location Intelligence Profile SHA-256 is the approved 5d485604…3c, its baseDocument is the base file above,
  *    and li.supply (students recorded, a capacity quantity), light AND dark records: 41-sample LUT, anchors,
@@ -22,7 +22,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {join, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {COUNT_SCALE, SUPPLY_SCALE, classColors} from '../js/scales.js';
+import {COUNT_SCALE, PRICE_SCALE, SUPPLY_SCALE, classColors} from '../js/scales.js';
 import {CUES} from '../js/cues.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,7 +50,7 @@ const machine = JSON.parse(text.slice(open, text.indexOf('\n```', open)));
 check('lds.machine.release', ['0.9.7', 'v0.9.7-owner.1', 'color-srgb-10'], [machine.release.dsVersion, machine.analyticalScales.releaseRef, machine.analyticalScales.colorSetId]);
 
 // Analytical families: both theme records, compared with the shipped constants.
-for (const shipped of [COUNT_SCALE]) {
+for (const shipped of [COUNT_SCALE, PRICE_SCALE]) {
   for (const theme of ['light', 'dark']) {
     const rec = machine.analyticalScales.scales.find(s => s.scaleId === shipped.scaleId && s.theme === theme);
     const id = `${shipped.scaleId}.${theme}`;

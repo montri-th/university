@@ -6,6 +6,7 @@ import {dirname, join} from 'node:path';
 import {decodeDataset, setProvinces} from '../js/model.js';
 import {buildAreaIndex} from '../js/areas.js';
 import {decodeCampus} from '../js/campus.js';
+import {decodeTuition} from '../js/tuition.js';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const cache = new Map();
@@ -24,7 +25,9 @@ export function load() {
     const data = decodeDataset(raw, index);
     const campusRaw = readJSON('data/campus.json');
     const campus = decodeCampus(campusRaw);
-    loaded = {raw, data, index, indexJSON, provincesGeo, campusRaw, campus};
+    const tuitionRaw = readJSON('data/tuition.json');
+    const tuition = decodeTuition(tuitionRaw);
+    loaded = {raw, data, index, indexJSON, provincesGeo, campusRaw, campus, tuitionRaw, tuition};
   }
   return loaded;
 }

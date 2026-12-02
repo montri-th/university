@@ -268,6 +268,16 @@ export default {
     'มีพื้นที่บนแผนที่': 'area on the map',
     'มีจุดบนแผนที่': 'point on the map',
     'ค่าธรรมเนียมตามประกาศ': 'Fees as announced',
+    // Published tuition per semester (js/tuition.js, tab 42_TUITION_TIERS)
+    'ค่าเทอมตามประกาศ': 'Tuition as announced',
+    'ค่าเทอมของมหาวิทยาลัยนี้': 'Tuition at this university',
+    'ค่าเทอมตามประกาศของมหาวิทยาลัยที่นี่': 'Tuition as announced, by university here',
+    'ป.ตรี ภาคปกติ · บาท/ภาค': 'Bachelor’s, regular track · baht per semester',
+    'ค่าเทอมกลาง ป.ตรี ภาคปกติ': 'median tuition, bachelor’s regular track',
+    'บาท/ภาค': 'baht/semester',
+    'แต่ละคณะ': 'By faculty',
+    'ค่าเทอมตามประกาศของแต่ละคณะ (บาทต่อภาค)': 'Tuition as announced for each faculty (baht per semester)',
+    'ค่าเทอมตามประกาศของมหาวิทยาลัยในจังหวัดนี้ (บาทต่อภาค)': 'Tuition as announced at the universities in this province (baht per semester)',
     // Fee lines: the words js/model.js#FEE_WORDS gives the research master's codes
     'ภาคปกติ': 'Regular track',
     'ภาคพิเศษ': 'Special track',
@@ -401,6 +411,17 @@ export default {
     ['.unit-card-head > span', {'คน': (el, t) => t.plural(el.previousElementSibling?.textContent, 'student', 'students')}],
   ],
   patterns: [
+    // Published tuition
+    [re(`ถูกสุด ${N} · แพงสุด ${N} · ครึ่งกลาง ${N}–${N} บาท/ภาค`), (m) => `Lowest ${m[1]} · highest ${m[2]} · middle half ${m[3]}–${m[4]} baht/semester`],
+    [re(`สูงกว่า ${N} จาก ${N} แห่ง`), (m) => `Dearer than ${m[1]} of ${m[2]} institutions`],
+    [re('ที่เก็บค่าเทอมได้'), () => 'that have a tuition figure'],
+    [re(`ค่าเทอมที่เก็บได้ ${N} จาก ${N} มหาวิทยาลัยในแฟ้ม`), (m) => `Tuition read for ${m[1]} of ${m[2]} universities in the file`],
+    [re(`${N} รายการในประกาศ ปีการศึกษา (.+)`), (m, t) => `${m[1]} lines in the notices, academic year ${m[2].split(' และ ').map(y => t.date(y)).join(' and ')}`],
+    [re(`${N} คณะในประกาศ`), (m, t) => plural(t, m[1], 'faculty in the notices', 'faculties in the notices')],
+    [re(`อีก ${N} คณะในประกาศ`), (m, t) => `${m[1]} more ${t.plural(m[1], 'faculty', 'faculties')} in the notices`],
+    [re(`ดูค่าเทอมทุกคณะ ${N} คณะ`), (m, t) => `See tuition for all ${plural(t, m[1], 'faculty', 'faculties')}`],
+    [re(`ประกาศที่เก็บได้ ${N} รายการ ยังไม่มียอดต่อภาคของ ป.ตรี ภาคปกติ`), (m) => `${m[1]} lines read from the notices; none states a per-semester amount for the bachelor’s regular track`],
+    [re(`อีก ${N} รายการระบุยอดตั้งแต่ ${N} บาทขึ้นไป อยู่นอกช่วงต่อภาคนี้`), (m) => `${m[1]} more lines state ${m[2]} baht or more, outside this per-semester range`],
     // A provenance source part: “จาก A · B” (translate() splits on the separators; this is the first part)
     [/^จาก (.+)$/, (m, t) => { const x = t.part(m[1]); return x == null ? null : `from ${x}`; }],
     [re('CityMETER Transit (.+)'), (m, t) => `CityMETER Transit ${t.date(m[1]) || m[1]}`],

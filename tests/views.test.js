@@ -18,8 +18,8 @@ const text = html => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').repla
 const nameOf = c => provinceByCode(c)?.th || c;
 
 function views() {
-  const {data, index, campus} = load();
-  const ctx = {meta: data.meta, unit: unitWords('students'), index, osmDate: '2026-11-10'};
+  const {data, index, campus, tuition} = load();
+  const ctx = {meta: data.meta, unit: unitWords('students'), index, tuition, osmDate: '2026-11-10'};
   const out = {};
   const national = buildOverview(data.units, data.sites, {types: data.types, allUnits: data.units, nameOf, stations: data.stations});
   out.overview = renderOverview({insight: summarizeInsight(data.units, {provinces: provinces(), nameOf}), overview: national, ctx});
@@ -30,6 +30,9 @@ function views() {
   out.site = renderSite(buildSiteDetail(ku, {data, campus, siteIndex: data.sites.indexOf(ku)}), ctx);
   out.siteLoading = renderSite(buildSiteDetail(ku, {data, campus: null, siteIndex: data.sites.indexOf(ku)}), ctx);
   const plain = data.sites.find(s => !s.pilot && !s.unit && s.latitude !== null);
+  const feeSite = data.sites.find(s => tuition.byUni.get(s.uni?.id)?.q);
+  if (feeSite) out.siteWithFees = renderSite(buildSiteDetail(feeSite, {data, campus, siteIndex: data.sites.indexOf(feeSite)}), ctx);
+  if (feeSite) out.universityWithFees = renderUniversity(buildUniversityProfile(feeSite.uni, {campus}), ctx);
   out.siteNoUnit = renderSite(buildSiteDetail(plain, {data, campus, siteIndex: data.sites.indexOf(plain)}), ctx);
   out.university = renderUniversity(buildUniversityProfile(ku.uni, {campus}), ctx);
   out.unit = renderUnit(buildUnitProfile(data.units[0]), ctx);

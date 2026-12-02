@@ -56,6 +56,7 @@ import {installTerrain, terrainFacts, terrainChips} from './shell/terrain.js';
 import {createCodec, createNavigator} from './shell/url.js';
 import {pageTitle} from './shell/title.js';
 import {decodeCampus, installCampusLayers, extentCollection, facultyCollection} from './campus.js';
+import {decodeTuition} from './tuition.js';
 
 const $ = id => document.getElementById(id);
 const FIELDS = ['search', 'type', 'province'];
@@ -69,7 +70,7 @@ const mobilePortrait = () => matchMedia('(max-width: 760px) and (orientation: po
 const ITEM_MODES = ['site', 'uni', 'unit', 'station'];
 
 const state = {
-  data: null, index: null, provincesGeo: null, campus: null, campusLoading: null,
+  data: null, index: null, provincesGeo: null, campus: null, campusLoading: null, tuition: null, tuitionLoading: null,
   unitNational: [], siteNational: [], unitScope: [], siteScope: [], rosterScope: [], contextRows: [], insight: null, scopeKey: '',
   view: 'provinces', page: 0, metric: 'students', stationById: new Map(), stationProfile: null, stations: null,
   autoFocus: true, focusIds: [], selectedId: '',
@@ -248,6 +249,7 @@ function updatePins() {
 /* ---------- campus file (on demand) ---------- */
 /** data/campus.json: loaded after the first paint, or at once when a campus or a university opens. */
 function ensureCampus() {
+  ensureTuition();
   if (state.campus || state.campusLoading) return state.campusLoading;
   state.campusLoading = fetchJSON(`data/campus.json${RELEASE ? `?v=${RELEASE}` : ''}`, {timeout: 40000})
     .then(json => {
@@ -258,6 +260,19 @@ function ensureCampus() {
     })
     .catch(e => { partial('data/campus.json'); console.warn('Campus file unavailable', e); state.campusFailed = true; if (['site', 'uni'].includes(state.panel.mode)) renderPanel(); });
   return state.campusLoading;
+}
+
+/* ---------- tuition file (on demand) ---------- */
+/** data/tuition.json: published tuition per semester (42_TUITION_TIERS). Small; loaded with the campus file. */
+function ensureTuition() {
+  if (state.tuition || state.tuitionLoading) return state.tuitionLoading;
+  state.tuitionLoading = fetchJSON(`data/tuition.json${RELEASE ? `?v=${RELEASE}` : ''}`, {timeout: 20000})
+    .then(json => {
+      state.tuition = decodeTuition(json);
+      if (['site', 'uni', 'overview'].includes(state.panel.mode)) renderPanel();
+    })
+    .catch(e => { partial('data/tuition.json'); console.warn('Tuition file unavailable', e); });
+  return state.tuitionLoading;
 }
 
 /* ---------- breadcrumb ---------- */
@@ -280,7 +295,7 @@ function renderCrumbs() {
 /* ---------- panel ---------- */
 function panelCtx() {
   const osm = /planet\/(\d{4})(\d{2})(\d{2})_/.exec(state.tileTemplate || '');
-  return {meta: state.data.meta || {}, unit: unit(), index: state.index, osmDate: osm ? `${osm[1]}-${osm[2]}-${osm[3]}` : ''};
+  return {meta: state.data.meta || {}, unit: unit(), index: state.index, tuition: state.tuition, osmDate: osm ? `${osm[1]}-${osm[2]}-${osm[3]}` : ''};
 }
 
 /** The faculty buildings of the open campus drawn on the map: how many (for the site's chip). */

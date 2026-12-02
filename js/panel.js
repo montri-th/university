@@ -22,6 +22,7 @@ import {provinceByCode, hasPoint, stationLink, retailLink, LEVELS, LINKS, COORD_
 import {areaWord} from './areas.js';
 import {cueMarkup} from './cues.js';
 import {actionBar} from './ask.js';
+import {tuitionAxisHTML, tuitionBandHTML, tuitionFacultiesHTML, tuitionRank, priceFill, axisPos, baht} from './tuition.js';
 
 const NUMBER = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -236,6 +237,71 @@ function stationBlock(list) {
  * The overview of Thailand or of the province of the จังหวัด filter. focusMode: 'auto' (the Aha's provinces carry the
  * focus stroke) · 'none' (every province alike).
  */
+/* ---------- published tuition (42_TUITION_TIERS, js/tuition.js) ---------- */
+
+/** The universe every tuition figure is read against: how many institutions have one, of how many in the file. */
+function tuitionScope(ctx, {short = false} = {}) {
+  const t = ctx.tuition, c = t?.meta?.counts;
+  if (!c) return '';
+  const total = ctx.meta?.counts?.universities;
+  return short ? `${num(t.withBand)} จาก ${num(total || c.linked)} แห่ง`
+    : `ค่าเทอมที่เก็บได้ ${num(t.withBand)} จาก ${num(total || c.linked)} มหาวิทยาลัยในแฟ้ม · ${num(c.values)} รายการในประกาศ ปีการศึกษา ${esc(t.meta.years.join(' และ '))}`;
+}
+
+/** The institution's own tuition: its range on the band axis, then one row per faculty the notice names. */
+function tuitionSection(key, ctx, {faculties = true} = {}) {
+  const t = ctx.tuition;
+  const rec = t?.byUni?.get(key);
+  if (!rec) return '';
+  if (!rec.q) {
+    return rec.n ? `<section class="panel-section"><div class="section-heading">${heading('fee', 'ค่าเทอมตามประกาศ')}</div>
+      <p class="hint">ประกาศที่เก็บได้ ${num(rec.n)} รายการ ยังไม่มียอดต่อภาคของ ป.ตรี ภาคปกติ</p></section>` : '';
+  }
+  const rank = tuitionRank(rec.q[2], t.medians);
+  const rankLine = rank ? `<p class="fact-line">${pic('rank', 'fact-icon')}สูงกว่า ${nw(`<strong class="data-number">${num(rank.below)}</strong> จาก ${num(rank.of)} แห่ง`)} ที่เก็บค่าเทอมได้</p>` : '';
+  const held = rec.uc ? `<p class="hint">อีก ${num(rec.uc)} รายการระบุยอดตั้งแต่ ${num(t.meta.unitCheckMin)} บาทขึ้นไป อยู่นอกช่วงต่อภาคนี้</p>` : '';
+  return `<section class="panel-section fee-section"><div class="section-heading">${heading('fee', 'ค่าเทอมตามประกาศ')}<span class="hint">ป.ตรี ภาคปกติ · บาท/ภาค</span></div>
+    ${tuitionBandHTML(rec, t.axisTop)}
+    ${rankLine}${held}
+    ${faculties && rec.faculties.length ? `<div class="section-heading fee-sub">${heading('classroom', 'แต่ละคณะ')}<span class="hint">${num(rec.faculties.length)} คณะในประกาศ</span></div>${tuitionFacultiesHTML(rec, t.axisTop)}` : ''}</section>`;
+}
+
+/**
+ * A campus panel shows its university's tuition, named as the university's: the notices price a programme at a
+ * faculty, not a campus, so the figure belongs to the institution and the faculty list lives one level up.
+ */
+function tuitionSiteSection(uni, ctx) {
+  const t = ctx.tuition, rec = t?.byUni?.get(uni?.id);
+  if (!rec?.q) return '';
+  return `<section class="panel-section fee-section"><div class="section-heading">${heading('fee', 'ค่าเทอมของมหาวิทยาลัยนี้')}<span class="hint">ป.ตรี ภาคปกติ · บาท/ภาค</span></div>
+    ${tuitionBandHTML(rec, t.axisTop)}
+    <p class="fee-more"><button type="button" class="link-button" data-action="select-uni" data-id="${esc(uni.id)}">ดูค่าเทอมทุกคณะ ${num(rec.faculties.length)} คณะ</button></p></section>`;
+}
+
+/** Province view: the institutions here that have a figure, on one axis — dearest first, each one a link. */
+function tuitionCompareHTML(universities, ctx) {
+  const t = ctx.tuition;
+  if (!t?.byUni?.size) return '';
+  const rows = (universities || []).map(u => ({u, rec: t.byUni.get(u.id)})).filter(x => x.rec?.q)
+    .sort((a, b) => b.rec.q[2] - a.rec.q[2]);
+  if (!rows.length) return '';
+  const body = rows.slice(0, 12).map(({u, rec}) => {
+    const [min, , med, , max] = rec.q;
+    const detail = `${u.name} · ค่าเทอมกลาง ${baht(med)} บาท/ภาค (${baht(min)}–${baht(max)}) · ${baht(rec.v)} รายการในประกาศ`;
+    const fill = priceFill(med, t.axisTop);
+    return `<li><button type="button" class="fee-row fee-row-link" data-action="select-uni" data-id="${esc(u.id)}" aria-label="${esc(detail)}">
+      <span class="fee-name">${esc(u.name)}</span>
+      <span class="fee-track"><span class="fee-span" style="left:${(axisPos(min, t.axisTop) * 100).toFixed(2)}%;width:${(Math.max(0.012, axisPos(max, t.axisTop) - axisPos(min, t.axisTop)) * 100).toFixed(2)}%"></span>
+        <span class="fee-median" style="left:${(axisPos(med, t.axisTop) * 100).toFixed(2)}%;background:${esc(fill)}"></span></span>
+      <span class="fee-value data-number">${num(med)}</span></button></li>`;
+  }).join('');
+  return `<section class="panel-section fee-section"><div class="section-heading">${heading('fee', 'ค่าเทอมตามประกาศของมหาวิทยาลัยที่นี่')}<span class="hint">ป.ตรี ภาคปกติ · บาท/ภาค · ${num(rows.length)} แห่ง</span></div>
+    ${tuitionAxisHTML(t.axisTop)}
+    <ul class="fee-strip" aria-label="ค่าเทอมตามประกาศของมหาวิทยาลัยในจังหวัดนี้ (บาทต่อภาค)">${body}</ul>
+    ${rows.length > 12 ? `<p class="hint">อีก ${num(rows.length - 12)} แห่ง</p>` : ''}
+    <p class="hint">${tuitionScope(ctx)}</p></section>`;
+}
+
 export function renderOverview({insight, overview, focusMode = 'auto', fillOf = () => '', ctx = {}}) {
   const unit = ctx.unit, s = overview.summary, province = overview.province;
   const aha = ahaBlock({insight, summary: s, focusMode, unit, province});
@@ -259,7 +325,9 @@ export function renderOverview({insight, overview, focusMode = 'auto', fillOf = 
     ? `<section class="panel-section"><div class="section-heading">${heading('maps', 'วิทยาเขตบนแผนที่')}<span class="hint">${num(overview.sitesList.length)} แห่ง</span></div>${siteList(overview.sitesList.slice(0, 20), {index: ctx.index})}
       ${overview.sitesList.length > 20 ? `<p class="hint">อีก ${num(overview.sitesList.length - 20)} แห่งบนแผนที่</p>` : ''}</section>` : '';
   const place = province ? provinceName(province) : 'ประเทศไทย';
-  return `${aha}${metrics}${rank}${siteFacts(overview.sites, province)}${ranking}${types}${levels}${sitesHere}${stationBlock(overview.stations)}
+  const fees = province ? tuitionCompareHTML(overview.universities, ctx)
+    : ctx.tuition?.withBand ? `<p class="fact-line">${pic('fee', 'fact-icon')}${tuitionScope(ctx)}</p>` : '';
+  return `${aha}${metrics}${rank}${siteFacts(overview.sites, province)}${fees}${ranking}${types}${levels}${sitesHere}${stationBlock(overview.stations)}
     ${actionBar({kind: 'overview', province: province ? place : ''})}
     ${provenance(ctx, `${place} · จังหวัดตามหน่วยรายงาน`, {roster: overview.sites.count > 0, rail: overview.stations?.length > 0})}`;
 }
@@ -397,6 +465,7 @@ export function renderSite(d, ctx = {}) {
       </details>
     </section>
     ${facultySection(d)}
+    ${tuitionSiteSection(u, ctx)}
     ${unlocatedSection(d)}
     ${offeringSection(d)}
     ${qualitySection(d.quality)}
@@ -426,6 +495,7 @@ export function renderUniversity(p, ctx = {}) {
       ${actionBar({kind: 'uni', uni: u})}
     </section>
     ${s.students ? `<section class="panel-section"><div class="section-heading">${heading('level', 'ระดับ')}<span class="hint">คน</span></div>${levelBars({ba: s.ba, ma: s.ma, phd: s.phd, other: s.other, total: s.students})}</section>` : ''}
+    ${tuitionSection(u.id, ctx)}
     ${units}${sites}
     ${p.quality === null && u.qualityObs ? '<p class="hint">กำลังโหลดการรับรองคุณภาพ</p>' : qualitySection(p.quality)}
     ${provenance(ctx, `${u.name} · ทุกหน่วยรายงาน`, {students: true, roster: p.sites.some(x => x.roster.length), official: Boolean(p.fees?.observations || p.quality?.length), osm: p.sites.some(x => x.extent >= 0)})}`;
