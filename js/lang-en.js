@@ -411,10 +411,19 @@ export default {
     ['.unit-card-head > span', {'คน': (el, t) => t.plural(el.previousElementSibling?.textContent, 'student', 'students')}],
   ],
   patterns: [
-    // Published tuition
-    [re(`ถูกสุด ${N} · แพงสุด ${N} · ครึ่งกลาง ${N}–${N} บาท/ภาค`), (m) => `Lowest ${m[1]} · highest ${m[2]} · middle half ${m[3]}–${m[4]} baht/semester`],
-    [re(`สูงกว่า ${N} จาก ${N} แห่ง`), (m) => `Dearer than ${m[1]} of ${m[2]} institutions`],
-    [re('ที่เก็บค่าเทอมได้'), () => 'that have a tuition figure'],
+    // Published tuition (js/tuition.js). Each line is one text node; the shell splits it on " · " and translates
+    // every part, so a part is a pattern of its own. Faculty and institution names stay Thai (no English in the file).
+    [re(`ถูกสุด ${N}`), (m) => `Lowest ${m[1]}`],
+    [re(`แพงสุด ${N}`), (m) => `Highest ${m[1]}`],
+    [re(`ครึ่งกลาง ${N}–${N} บาทต่อภาค`), (m) => `middle half ${m[1]}–${m[2]} baht/semester`],
+    [re(`ครึ่งกลาง ${N}–${N}`), (m) => `middle half ${m[1]}–${m[2]}`],
+    [re(`จาก ${N} รายการในประกาศ`), (m, t) => `from ${plural(t, m[1], 'line', 'lines')} in the notices`],
+    [re(`${N} รายการในประกาศ`), (m, t) => `${plural(t, m[1], 'line', 'lines')} in the notices`],
+    [re(`ค่าเทอมกลาง ${N} บาทต่อภาค`), (m) => `median tuition ${m[1]} baht/semester`],
+    [re(`กลาง ${N}`), (m) => `median ${m[1]}`],
+    [re(`${N}–${N} บาทต่อภาค`), (m) => `${m[1]}–${m[2]} baht/semester`],
+    [re(`${N} บาทต่อภาค`), (m) => `${m[1]} baht/semester`],
+    [re(`สูงกว่า ${N} จาก ${N} แห่งที่เก็บค่าเทอมได้`), (m) => `Dearer than ${m[1]} of ${m[2]} institutions that have a tuition figure`],
     [re(`ค่าเทอมที่เก็บได้ ${N} จาก ${N} มหาวิทยาลัยในแฟ้ม`), (m) => `Tuition read for ${m[1]} of ${m[2]} universities in the file`],
     [re(`${N} รายการในประกาศ ปีการศึกษา (.+)`), (m, t) => `${m[1]} lines in the notices, academic year ${m[2].split(' และ ').map(y => t.date(y)).join(' and ')}`],
     [re(`${N} คณะในประกาศ`), (m, t) => plural(t, m[1], 'faculty in the notices', 'faculties in the notices')],

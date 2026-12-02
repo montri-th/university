@@ -137,3 +137,48 @@ test('an institution without a per-semester figure draws no bar, and an empty fi
   assert.equal(empty.axisTop, TUITION_BANDS.at(-1), 'an empty file still has an axis');
   assert.equal(tuitionBandHTML(null, 1000), '');
 });
+
+test('every Thai sentence the tuition sections put on screen has English — the parts the shell splits included', async () => {
+  const {translate, registerDictionary} = await import('../js/shell/i18n.js');
+  registerDictionary((await import('../js/lang-en.js')).default);
+  const {data, index, campus, tuition} = load();
+  const {renderUniversity, renderOverview} = await import('../js/panel.js');
+  const {buildUniversityProfile, buildOverview} = await import('../js/profile-model.js');
+  const {unitWords, provinces, provinceByCode} = await import('../js/model.js');
+  const {summarizeInsight} = await import('../js/area-insight.js');
+  const nameOf = c => provinceByCode(c)?.th || c;
+  const ctx = {meta: data.meta, unit: unitWords('students'), index, tuition, osmDate: '2026-11-10'};
+  const uni = data.universities.find(u => tuition.byUni.get(u.id)?.faculties.length > 3);
+  const held = data.universities.find(u => tuition.byUni.get(u.id)?.uc > 0);
+  const cmi = data.units.filter(u => u.province === 'CMI');
+  const html = [
+    renderUniversity(buildUniversityProfile(uni, {campus}), ctx),
+    held ? renderUniversity(buildUniversityProfile(held, {campus}), ctx) : '',
+    renderOverview({insight: summarizeInsight(data.units, {province: 'CMI', provinces: provinces(), nameOf}),
+      overview: buildOverview(cmi, data.sites.filter(s => s.province === 'CMI'),
+        {province: 'CMI', types: data.types, allUnits: data.units, nameOf, stations: data.stations}), ctx}),
+  ].join('');
+
+  // the names of institutions, campuses and faculties are data, not interface words: they stay Thai
+  const names = new Set([...data.universities.map(u => u.name), ...data.sites.map(s => s.name)]);
+  for (const r of tuition.byUni.values()) for (const f of r.faculties) names.add(f.name);
+  const THAI = /[฀-๿]/;
+  const missing = new Set();
+  // every text node and translatable attribute of the tuition sections
+  const pieces = [];
+  for (const section of html.match(/<section class="panel-section fee-section"[\s\S]*?<\/section>/g) || []) {
+    for (const m of section.matchAll(/>([^<>]+)</g)) pieces.push(m[1]);
+    for (const m of section.matchAll(/(?:title|aria-label)="([^"]+)"/g)) pieces.push(m[1].replace(/&quot;/g, '"'));
+  }
+  assert.ok(pieces.length > 40, `the sections put ${pieces.length} pieces of text on screen`);
+  for (const raw of pieces) {
+    for (const part of raw.split(' · ')) {
+      const s = part.replace(/&amp;/g, '&').trim();
+      if (!s || !THAI.test(s) || names.has(s)) continue;
+      // a part that is a name followed by nothing else, or a bare number, needs no English
+      if ([...names].some(n => s === n)) continue;
+      if (translate(s) == null) missing.add(s.slice(0, 80));
+    }
+  }
+  assert.deepEqual([...missing], [], 'every interface sentence and part has English');
+});

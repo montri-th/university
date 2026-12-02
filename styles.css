@@ -933,7 +933,7 @@ td.num, th.num { text-align: right; }
 .fee-mid { position: absolute; top: 2px; bottom: 2px; background: var(--surface-blue-tint); border: 1px solid var(--border-emphasis); border-radius: 2px; min-width: 3px; }
 .fee-median { position: absolute; top: -2px; width: 9px; height: 18px; margin-left: -4.5px; border: 2px solid var(--text-primary); border-radius: 2px; }
 .fee-range { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
-.fee-nowrap { white-space: nowrap; }
+.fee-rank { font-variant-numeric: tabular-nums; }
 .fee-strip { list-style: none; margin: 6px 0 0; padding: 0; }
 .fee-strip > li { border-bottom: 1px solid var(--border-hairline); }
 .fee-strip > li:last-child { border-bottom: 0; }

@@ -110,12 +110,12 @@ function rangeBar({min, med, max, p25 = null, p75 = null, top, detail}) {
 export function tuitionBandHTML(record, top) {
   if (!record?.q) return '';
   const [min, p25, med, p75, max] = record.q;
-  const detail = `ค่าเทอมตามประกาศ ${baht(min)}–${baht(max)} บาท/ภาค · กลาง ${baht(med)} · ครึ่งกลาง ${baht(p25)}–${baht(p75)} · จาก ${baht(record.v)} รายการในประกาศ`;
+  const detail = `${baht(min)}–${baht(max)} บาทต่อภาค · กลาง ${baht(med)} · ครึ่งกลาง ${baht(p25)}–${baht(p75)} · จาก ${baht(record.v)} รายการในประกาศ`;
   return `<div class="fee-band">
     <p class="fee-headline"><span class="fee-headline-value data-number">${esc(baht(med))}</span> <span class="fee-headline-unit">บาท/ภาค</span> <span class="fee-headline-label">ค่าเทอมกลาง ป.ตรี ภาคปกติ</span></p>
     ${tuitionAxisHTML(top)}
     ${rangeBar({min, med, max, p25, p75, top, detail})}
-    <p class="hint fee-range">ถูกสุด ${esc(baht(min))} · แพงสุด ${esc(baht(max))} · <span class="fee-nowrap">ครึ่งกลาง ${esc(baht(p25))}–${esc(baht(p75))} บาท/ภาค</span><span class="sr-only"> จาก ${esc(baht(record.v))} รายการในประกาศ</span></p>
+    <p class="hint fee-range">ถูกสุด ${esc(baht(min))} · แพงสุด ${esc(baht(max))} · ครึ่งกลาง ${esc(baht(p25))}–${esc(baht(p75))} บาทต่อภาค · จาก ${esc(baht(record.v))} รายการในประกาศ</p>
   </div>`;
 }
 
@@ -129,7 +129,7 @@ export function tuitionFacultiesHTML(record, top, {limit = 40} = {}) {
   const shown = rows.slice(0, limit);
   const body = shown.map(f => {
     const one = f.min === f.max;
-    const detail = `${f.name} · ${one ? `${baht(f.med)} บาท/ภาค` : `${baht(f.min)}–${baht(f.max)} บาท/ภาค · กลาง ${baht(f.med)}`} · ${baht(f.n)} รายการในประกาศ${f.uc ? ` · อีก ${baht(f.uc)} รายการรอตรวจหน่วย` : ''}`;
+    const detail = `${f.name} · ${one ? `${baht(f.med)} บาทต่อภาค` : `${baht(f.min)}–${baht(f.max)} บาทต่อภาค · กลาง ${baht(f.med)}`} · ${baht(f.n)} รายการในประกาศ`;
     return `<li class="fee-row"><span class="fee-name">${esc(f.name)}</span>
       ${rangeBar({min: f.min, med: f.med, max: f.max, top, detail})}
       <span class="fee-value data-number">${esc(baht(f.med))}</span>

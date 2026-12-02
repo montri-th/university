@@ -258,7 +258,7 @@ function tuitionSection(key, ctx, {faculties = true} = {}) {
       <p class="hint">ประกาศที่เก็บได้ ${num(rec.n)} รายการ ยังไม่มียอดต่อภาคของ ป.ตรี ภาคปกติ</p></section>` : '';
   }
   const rank = tuitionRank(rec.q[2], t.medians);
-  const rankLine = rank ? `<p class="fact-line">${pic('rank', 'fact-icon')}สูงกว่า ${nw(`<strong class="data-number">${num(rank.below)}</strong> จาก ${num(rank.of)} แห่ง`)} ที่เก็บค่าเทอมได้</p>` : '';
+  const rankLine = rank ? `<p class="fact-line fee-rank">${pic('rank', 'fact-icon')}สูงกว่า ${num(rank.below)} จาก ${num(rank.of)} แห่งที่เก็บค่าเทอมได้</p>` : '';
   const held = rec.uc ? `<p class="hint">อีก ${num(rec.uc)} รายการระบุยอดตั้งแต่ ${num(t.meta.unitCheckMin)} บาทขึ้นไป อยู่นอกช่วงต่อภาคนี้</p>` : '';
   return `<section class="panel-section fee-section"><div class="section-heading">${heading('fee', 'ค่าเทอมตามประกาศ')}<span class="hint">ป.ตรี ภาคปกติ · บาท/ภาค</span></div>
     ${tuitionBandHTML(rec, t.axisTop)}
@@ -287,7 +287,7 @@ function tuitionCompareHTML(universities, ctx) {
   if (!rows.length) return '';
   const body = rows.slice(0, 12).map(({u, rec}) => {
     const [min, , med, , max] = rec.q;
-    const detail = `${u.name} · ค่าเทอมกลาง ${baht(med)} บาท/ภาค (${baht(min)}–${baht(max)}) · ${baht(rec.v)} รายการในประกาศ`;
+    const detail = `${u.name} · ค่าเทอมกลาง ${baht(med)} บาทต่อภาค · ${baht(min)}–${baht(max)} บาทต่อภาค · ${baht(rec.v)} รายการในประกาศ`;
     const fill = priceFill(med, t.axisTop);
     return `<li><button type="button" class="fee-row fee-row-link" data-action="select-uni" data-id="${esc(u.id)}" aria-label="${esc(detail)}">
       <span class="fee-name">${esc(u.name)}</span>
