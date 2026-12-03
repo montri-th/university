@@ -34,7 +34,7 @@ import {renderInsightChart} from './charts.js';
 import {loadMapLibrary} from './shell/vendors.js';
 import {installBranchPins} from './pins.js';
 import {installAreaLabels, PROVINCE_VIEW_MIN_ZOOM} from './map-layers.js';
-import {installProvinceLayers, buildProvinceModel, provinceLocator, PROVINCE_FILL_MAX_ZOOM, PROVINCE_LABEL_MAX_ZOOM} from './provinces.js';
+import {installProvinceLayers, buildProvinceModel, changeChips, provinceLocator, PROVINCE_FILL_MAX_ZOOM, PROVINCE_LABEL_MAX_ZOOM} from './provinces.js';
 import {buildOverview, buildSiteDetail, buildUniversityProfile, buildUnitProfile, buildStationProfile, buildBuildingProfile, facultiesOf, STATION_RADIUS_M} from './profile-model.js';
 import {renderOverview, renderSite, renderUniversity, renderUnit, renderStation, renderBuilding, renderFilterChips, terrainChipsHTML, esc, num, pct, meters, districtName} from './panel.js';
 import {installStationLayer} from './stations.js';
@@ -384,9 +384,10 @@ function renderMapChangeAha(trend, province) {
   el.hidden = $('panel').classList.contains('is-open');
   const crumb = `<p class="map-aha-crumb">${esc(breadcrumbText(buildBreadcrumb({province})))}</p>`;
   const big = t.state === 'measured' ? `${arrowOf(t.pct)} ${pctText(t.pct)}` : peopleText(t.delta);
-  const where = province ? `นักศึกษาในหน่วยเดียวกันใน${esc(nameOf(province))}` : 'นักศึกษาในหน่วยเดียวกันทั้งประเทศ';
-  const line = !province && trend.measured ? `<p>${esc(`ลดลง ${num(trend.shrinking)} จาก ${num(trend.measured)} จังหวัดที่เทียบได้`)}</p>` : `<p>${esc(`${num(t.prev)} → ${num(t.cur)} คนในหน่วยเดียวกัน`)}</p>`;
-  el.innerHTML = `<div>${crumb}<h2><span class="nowrap">${esc(big)}</span> ${where}</h2>${line}</div><button type="button" class="btn" data-action="open-charts"${province ? ' data-value="unis"' : ''}>เปรียบเทียบ</button>`;
+  // The phone dock shows the heading only: nationally it carries both the country's change and how many provinces fell
+  const head = province ? `<span class="nowrap">${esc(big)}</span> นักศึกษาในหน่วยเดียวกันใน${esc(nameOf(province))}`
+    : `<span class="nowrap">${esc(big)}</span> ทั้งประเทศ · ${trend.measured ? `<span class="nowrap">${esc(`ลดลง ${num(trend.shrinking)} จาก ${num(trend.measured)} จังหวัดที่เทียบได้`)}</span>` : ''}`;
+  el.innerHTML = `<div>${crumb}<h2>${head}</h2><p>${esc(`${num(t.prev)} → ${num(t.cur)} คนในหน่วยเดียวกัน`)}</p></div><button type="button" class="btn" data-action="open-charts"${province ? ' data-value="unis"' : ''}>เปรียบเทียบ</button>`;
 }
 
 function pushHistory() {
@@ -1078,6 +1079,7 @@ function fitMap({instant = false} = {}) {
 function provinceLabelItems() {
   const pm = state.provinceModel, code = $('province').value, u = unit();
   if (!pm) return [];
+  if (pm.metric === 'change') return changeChips(pm, {code});
   const focus = new Set(state.focusIds);
   return pm.provinces.filter(p => p.value > 0 || p.code === code)
     .sort((a, b) => (b.code === code) - (a.code === code) || focus.has(b.code) - focus.has(a.code) || b.value - a.value)

@@ -529,6 +529,8 @@ export default {
     [re(`ระยะตรงจากจุดอ้างอิงของสถานี (.+)`), (m, t) => `Straight line from the station's reference point, ${t.text(m[1]) || m[1]}`],
     [re(`อันดับ ${N} (.+?) ${N} ${U}(?: (.+))?`), (m, t) => `No. ${m[1]} ${t.name(m[2])}: ${unitOf(t, m[3], m[4])}${m[5] ? `, ${t.text(m[5]) || m[5]}` : ''}`],
     [re(`(.+) ${N} ${U} กดเพื่อดูจังหวัด`), (m, t) => { const p = t.known(m[1]); return p ? `${p}, ${unitOf(t, m[2], m[3])}, select to view the province` : null; }],
+    // A map chip's accessible name (js/map-layers.js: its title, then the verb): the title is split on its separators
+    [re('(.+) กดเพื่อดูจังหวัด'), (m, t) => { const x = t.text(m[1]); return x == null ? null : `${x}, select to view the province`; }],
     [re(`(.+) · ${N} ${U} · (.+)`), (m, t) => { const p = t.known(m[1]); return p ? `${p} · ${unitOf(t, m[2], m[3])} · ${t.text(m[4]) || m[4]}` : null; }],
     // Site chips
     [re(`กรอบราว ${N} ไร่`), 'Extent about $1 rai'],

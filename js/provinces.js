@@ -15,7 +15,7 @@
  */
 import {provinceByCode, metricOf, provinceTotals} from './model.js';
 import {buildMetricRamp, classify} from './scales.js';
-import {changeOf, classifyChange, changeRampModel} from './trend.js';
+import {changeOf, classifyChange, changeRampModel, arrowOf, pctText, peopleText} from './trend.js';
 import {featureBounds, firstLineLayerId, GEOJSON_MAXZOOM} from './map-layers.js';
 
 export const PROVINCE_FILL_MAX_ZOOM = 10.5;
@@ -53,6 +53,25 @@ export function buildProvinceModel(units, geojson, {metric = 'students'} = {}) {
   const ramp = buildMetricRamp(provinces.map(p => p.value), {metric, unit: metricOf(metric).one});
   for (const p of provinces) { const c = classify(p.value, ramp); p.state = c.state; p.fill = c.fill; p.ink = c.ink; p.outline = c.outline || null; }
   return {metric, provinces, byCode: new Map(provinces.map(p => [p.code, p])), ramp, zeroCount: provinces.filter(p => p.state === 'measured_zero').length};
+}
+
+/**
+ * Pure: the province chips of the change map (the measure is a contract: the chips read what the fills read) — the arrow
+ * and the percentage, a small base in people (state `small`, drawn on an outline like its province), no chip without a
+ * comparison; the selected province first, then the biggest moves in people, measured before small bases.
+ */
+export function changeChips(model, {code = ''} = {}) {
+  const size = p => Math.abs(p.change?.delta || 0) + (p.state === 'measured' ? 1e9 : 0);
+  const count = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
+  return (model?.provinces || []).filter(p => p.state === 'measured' || p.state === 'small_base')
+    .sort((a, b) => (b.code === code) - (a.code === code) || size(b) - size(a))
+    .map(p => {
+      const c = p.change, measured = p.state === 'measured';
+      return {id: p.code, name: p.name, value: measured ? `${arrowOf(c.pct)} ${pctText(c.pct)}` : peopleText(c.delta),
+        state: measured ? 'measured' : 'small', quiet: Boolean(code) && p.code !== code, selected: p.code === code,
+        center: p.label, swatch: p.fill || '',
+        title: [p.name, measured ? pctText(c.pct) : '', peopleText(c.delta), `จาก ${count.format(c.prev)} เป็น ${count.format(c.cur)} คน`].filter(Boolean).join(' · ')};
+    });
 }
 
 export function installProvinceLayers(map, geojson) {

@@ -9,7 +9,7 @@ import {load} from './helpers.js';
 import {DELTA_SCALE, classColors, RAMP_STEPS, rampLegendHTML, contrastRatio} from '../js/scales.js';
 import {changeOf, sumChange, deltaIndex, deltaFill, beyondDomain, classifyChange, changeRampModel, changeBarsHTML,
   changeHeadlineHTML, buildTrend, facultyTrend, largestChanges, pctText, peopleText, TREND_DOMAIN, TREND_MIN_BASE, TREND_MIN_BASE_FACULTY} from '../js/trend.js';
-import {buildProvinceModel} from '../js/provinces.js';
+import {buildProvinceModel, changeChips} from '../js/provinces.js';
 import {renderOverview, renderUniversity, renderUnit, renderSite, changeAhaBlock} from '../js/panel.js';
 import {buildOverview, buildUniversityProfile, buildUnitProfile, buildSiteDetail} from '../js/profile-model.js';
 import {summarizeInsight} from '../js/area-insight.js';
@@ -261,4 +261,19 @@ test('the change view: its Aha, ranking and charts read the change — never the
     'นักศึกษาในหน่วยเดียวกันทั้งประเทศ', 'ไม่มีจังหวัดที่ลดลง จาก 53 จังหวัดที่เทียบได้', '12 แห่งที่เทียบได้',
     'การเปลี่ยนแปลงของนักศึกษาในหน่วยเดียวกันต่อจังหวัด', 'การเปลี่ยนแปลงของนักศึกษาในหน่วยเดียวกันต่อมหาวิทยาลัย',
     'การเปลี่ยนแปลงของนักศึกษาในหน่วยเดียวกันต่อประเภทสถาบัน']) assert.ok(translate(s), s);
+});
+
+test('the change map’s province chips read the change, never the students', () => {
+  const {data, provincesGeo} = load();
+  const m = buildProvinceModel(data.units, provincesGeo, {metric: 'change'});
+  const chips = changeChips(m);
+  assert.equal(chips.length, m.provinces.filter(p => p.state === 'measured' || p.state === 'small_base').length, 'no chip without a comparison');
+  for (const c of chips) {
+    assert.ok(/^[▲▼◆] [+−]?\d+\.\d%$/.test(c.value) || /^[+−][\d,]+ คน$/.test(c.value) || c.value === 'ไม่เปลี่ยน', `${c.id}: “${c.value}”`);
+    assert.match(c.title, /จาก [\d,]+ เป็น [\d,]+ คน$/);
+  }
+  assert.equal(chips[0].id, 'BKK', 'the biggest move in people is placed first');
+  const small = chips.filter(c => c.state === 'small');
+  assert.ok(small.every(c => / คน$/.test(c.value) || c.value === 'ไม่เปลี่ยน'), 'a small base is said in people');
+  assert.equal(changeChips(m, {code: 'CMI'})[0].id, 'CMI', 'the selected province first');
 });
