@@ -58,6 +58,7 @@ import {createCodec, createNavigator} from './shell/url.js';
 import {pageTitle} from './shell/title.js';
 import {decodeCampus, installCampusLayers, extentCollection, facultyCollection} from './campus.js';
 import {decodeTuition} from './tuition.js';
+import {decodeAdmission} from './admission.js';
 
 const $ = id => document.getElementById(id);
 const FIELDS = ['search', 'type', 'province'];
@@ -72,6 +73,7 @@ const ITEM_MODES = ['site', 'uni', 'unit', 'station'];
 
 const state = {
   data: null, index: null, provincesGeo: null, campus: null, campusLoading: null, tuition: null, tuitionLoading: null,
+  admission: null, admissionLoading: null,
   unitNational: [], siteNational: [], unitScope: [], siteScope: [], rosterScope: [], contextRows: [], insight: null, scopeKey: '',
   view: 'provinces', page: 0, metric: 'students', stationById: new Map(), stationProfile: null, stations: null,
   autoFocus: true, focusIds: [], selectedId: '',
@@ -252,6 +254,7 @@ function updatePins() {
 /** data/campus.json: loaded after the first paint, or at once when a campus or a university opens. */
 function ensureCampus() {
   ensureTuition();
+  ensureAdmission();
   if (state.campus || state.campusLoading) return state.campusLoading;
   state.campusLoading = fetchJSON(`data/campus.json${RELEASE ? `?v=${RELEASE}` : ''}`, {timeout: 40000})
     .then(json => {
@@ -277,6 +280,19 @@ function ensureTuition() {
   return state.tuitionLoading;
 }
 
+/* ---------- admission file (on demand) ---------- */
+/** data/admission.json: TCAS 2569 round-3 seats (47_TCAS69_ROUND3). Small; loaded with the campus file. */
+function ensureAdmission() {
+  if (state.admission || state.admissionLoading) return state.admissionLoading;
+  state.admissionLoading = fetchJSON(`data/admission.json${RELEASE ? `?v=${RELEASE}` : ''}`, {timeout: 20000})
+    .then(json => {
+      state.admission = decodeAdmission(json);
+      if (['uni', 'overview'].includes(state.panel.mode)) renderPanel();
+    })
+    .catch(e => { partial('data/admission.json'); console.warn('Admission file unavailable', e); });
+  return state.admissionLoading;
+}
+
 /* ---------- breadcrumb ---------- */
 function renderCrumbs() {
   const {mode, id} = state.panel;
@@ -297,7 +313,7 @@ function renderCrumbs() {
 /* ---------- panel ---------- */
 function panelCtx() {
   const osm = /planet\/(\d{4})(\d{2})(\d{2})_/.exec(state.tileTemplate || '');
-  return {meta: state.data.meta || {}, unit: unit(), index: state.index, tuition: state.tuition, osmDate: osm ? `${osm[1]}-${osm[2]}-${osm[3]}` : ''};
+  return {meta: state.data.meta || {}, unit: unit(), index: state.index, tuition: state.tuition, admission: state.admission, osmDate: osm ? `${osm[1]}-${osm[2]}-${osm[3]}` : ''};
 }
 
 /** The faculty buildings of the open campus drawn on the map: how many (for the site's chip). */
@@ -1770,6 +1786,8 @@ const PARTIAL = {
   'data/campus.json': ['กรอบวิทยาเขตและรายชื่อคณะ', 'ไม่แสดงกรอบพื้นที่ คณะ หลักสูตร และค่าธรรมเนียม ตัวเลขนักศึกษายังครบ', 'Campus extents and faculties', 'Campus extents, faculties, programmes and fees are not shown; the student figures are complete'],
   'units': ['รูปอาคารของ CityMETER', 'อาคารบางจังหวัดแสดงจากแผนที่ฐานแทนชุดอาคารของ CityMETER', 'CityMETER building shapes', 'Buildings in some provinces come from the basemap instead of the CityMETER set'],
   'basemap': ['แผนที่ฐาน', 'ถนน แหล่งน้ำ และอาคารพื้นหลังอาจไม่แสดง ข้อมูลในแผงและตารางยังใช้ได้', 'Basemap', 'Roads, water and background buildings may be missing; the panel and the table still work'],
+  'data/tuition.json': ['ค่าเทอมตามประกาศ', 'ไม่แสดงค่าเทอมต่อภาค ตัวเลขนักศึกษายังครบ', 'Published tuition', 'Tuition per semester is not shown; the student figures are complete'],
+  'data/admission.json': ['จำนวนรับ TCAS รอบ 3', 'ไม่แสดงจำนวนรับ ตัวเลขนักศึกษายังครบ', 'TCAS round-3 seats', 'Round-3 seats are not shown; the student figures are complete'],
 };
 function partial(key) {
   const words = PARTIAL[key];

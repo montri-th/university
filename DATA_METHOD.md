@@ -196,6 +196,32 @@ A second, separate reading of fees, at its own grain, from the tab the research 
   intention, is a different measure this product does not publish).
 - **Not published**: the institutions' own notices, their addresses and the research sheet; the per-faculty join key.
 
+## 6c. Seats in TCAS 2569 round 3 (`47_TCAS69_ROUND3`, `scripts/build-admission.py`, `js/admission.js`)
+
+The owner's decisions of 2026-12-03: a new tab for TCAS 2569 round 3 from the CUPT table; seats shown in the
+university's and the province's panels, not on the map; a `seat_pool_id` column so that seats shared by several rows
+are counted once.
+
+- **Source**: the CUPT table of TCAS69 round 3, the revision of 2026-06-10 (`https://assets.mytcas.com/69/TCAS69-R3-MinMax-10June26.xlsx`),
+  transcribed by the research team on 2026-12-03, one row per institution · campus · programme code · project code, with
+  the seats the table states for the row (sub-majors added once per joint-admission code inside a project, the tab's
+  own header note).
+- **Pools**: rows of one programme split by score criteria, or tied by one joint-admission code across projects, print
+  the same pool's seats on every row — Chulalongkorn's arts programme prints 209 on seven rows of joint code 2231: 209
+  seats, not 1,463. The research team marks every row with the pool it draws on (`seat_pool_id`); the build counts each
+  pool once, stops when a pool's rows state different seats or a pool crosses institutions, and leaves out of every
+  figure a row the team could not place (an empty `seat_pool_id`), counting it apart. A pool's seats belong to its
+  faculty when its rows name one faculty, else to “หลายคณะร่วมกัน”.
+- **Figures**: a university's seats, the programmes (campus · programme code) it offers in the round and one bar per
+  faculty the table names; a province's universities whose every reporting unit lies in the province, each with its
+  seats; the country, one line. The table names a campus, not a reporting unit, so a university with units in several
+  provinces is never placed in one by a name: the province counts it, and its seats are on its own panel. A province
+  figure for those needs each row's reporting unit (`institution_context_id`) from the research team.
+- **What a figure is not**: the year's admissions (rounds 1, 2 and 4 are not in the tab), the students who will enrol,
+  a capacity, a demand, or a share of the students in the file — seats are never divided by students. A consortium's
+  joint admission with no single institution (the medical schools' กสพท.) and an institution outside the file are
+  counted in `meta.counts` only.
+
 ## 6a. The Chula pilot in the research master (2026-11-12)
 
 The owner approved it at 07:56 (“ทำ pilot ที่จุฬาฯ”) after asking whether the faculties' own web pages could place them. Written into the research master itself, in place (tabs 10, 30, 31, 39; header map and row ids checked first, every block read back, then confirmed cell by cell in the next export: only the intended cells differ) — the demo reads it from that export, as always; nothing is patched in `data/`.

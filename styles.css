@@ -957,6 +957,10 @@ td.num, th.num { text-align: right; }
    in the change's own LDS `delta` sample. The arrow, the signed percentage and the people beside every bar carry the
    reading without colour (the family asks for it under red–green deficiencies). No bracket, no coloured rail. */
 .chg-section .chg-sub { margin-top: 14px; }
+/* TCAS round-3 seats (js/admission.js): the total as a headline, then length bars in the university's series colour */
+.admission-total { margin: 2px 0 8px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.admission-total .data-number { font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
+.admission-elsewhere { margin-top: 10px; }
 .chg-headline { margin: 2px 0 2px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .chg-headline-value { font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
 .chg-headline-people { font-size: 14px; color: var(--text-secondary); }
