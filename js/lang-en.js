@@ -290,6 +290,7 @@ export default {
     'ไม่มีหน่วยเทียบได้': 'no comparable unit',
     'ไม่มีหน่วยที่รายงานทั้งสองภาค': 'No unit reports in both semesters',
     'การเปลี่ยนแปลงของนักศึกษาตามประเภทสถาบัน': 'Change in students by institution type',
+    'การเปลี่ยนแปลงเมื่อไม่นับมหาวิทยาลัยเปิด': 'The change without the open universities',
     'จังหวัดที่นักศึกษาเพิ่มและลดมากที่สุด': 'Provinces where students rose and fell the most',
     'การเปลี่ยนแปลงของนักศึกษาแต่ละมหาวิทยาลัยในจังหวัดนี้': 'Change in students at each university in this province',
     'การเปลี่ยนแปลงของนักศึกษาแต่ละหน่วยรายงาน': 'Change in students at each reporting unit',

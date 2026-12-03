@@ -120,27 +120,32 @@
   "siteFacultiesOutsideLinkedUnit": 249,
   "universitiesNotShown": 24,
   "trend": {
-   "academicUnits": 1536,
-   "prev": 1631009,
-   "cur": 1669877,
-   "fromOnlyStudents": 100132,
-   "toOnlyStudents": 116876,
+   "academicUnits": 1526,
+   "prev": 1619010,
+   "cur": 1666308,
+   "fromOnlyStudents": 94716,
+   "toOnlyStudents": 116664,
    "continuity": {
     "tab": "46_UNIT_CONTINUITY",
-    "pairs": 59,
-    "academicUnits": 58,
+    "pairs": 61,
+    "academicUnits": 59,
     "splits": 2,
-    "prev": 29328,
-    "cur": 33647,
+    "prev": 29455,
+    "cur": 33859,
     "groupsWaiting": {
-     "review": 6,
+     "review": 7,
      "split across reporting units": 3
     },
     "partialMoves": {
-     "academicUnits": 0,
-     "prev": 0,
-     "cur": 0,
-     "movedTo": 0
+     "academicUnits": 11,
+     "prev": 17415,
+     "cur": 3781,
+     "movedTo": 12973
+    },
+    "absorbed": {
+     "pairs": 14,
+     "academicUnits": 14,
+     "prev": 5289
     }
    }
   }
@@ -216,7 +221,7 @@
   "31_DEMO_UNIT_SITES FACSITE-W2REG-1d69bf5e166e24f6: no campus site in the source; not shown"
  ],
  "builtFrom": {
-  "export": "0034dbe716a839537e4c550d2b59b5b4f9367c1ceb64093b294f3a2f866b0a3b",
+  "export": "e46f9f00aef5e8d66a351c8cd2bb238d0497523d5f008fbe18ede8596fbe228d",
   "tabs": {
    "00_README": "5e79944d3e22a1a6",
    "01_UNIVERSITIES": "cd295bee69b9e0b4",
@@ -240,7 +245,7 @@
    "39_FACULTY_SPATIAL_STATUS": "d914a362b1154288",
    "40_UNIVERSITY_COVERAGE": "2a97ad3de1b8594b",
    "19_UNIT_PERIOD_STATS": "aa899b10547008a9",
-   "46_UNIT_CONTINUITY": "0798fcd83e02f1cb",
+   "46_UNIT_CONTINUITY": "e0008108d889d6eb",
    "LOGO_LIBRARY": "9492ea776be89207",
    "RETAIL_VENUE_LINKS": "0ffa8ba28aa9de72"
   }

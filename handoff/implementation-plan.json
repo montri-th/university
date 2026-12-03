@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "implementation-plan",
   "productId": "citymeter-university",
-  "productVersion": "0.1.18",
+  "productVersion": "0.1.19",
   "updatedOn": "2026-12-04",
   "architecture": {
     "runtime": "static site (GitHub Pages), ES modules with an import map, no build step; Node ≥ 20 for tests, Python 3 for data builds",
@@ -433,7 +433,7 @@
     },
     {
       "id": "B8",
-      "item": "Continuity of academic units (46_UNIT_CONTINUITY): 0.1.18 reads 70 confirmed pairs in 63 groups (58 academic units, 2 splits inside one reporting unit; 3 splits across reporting units wait) and the build reads partial_move. Left: the research team records the partial moves (Suan Sunandha to Nakhon Pathom and Samut Songkhram, Assumption to Suvarnabhumi) and settles 6 groups under review; then the next export",
+      "item": "Continuity of academic units (46_UNIT_CONTINUITY): 0.1.19 reads 103 confirmed pairs — 61 continue 59 academic units, 2 splits inside one reporting unit, 17 partial moves (11 faculties out of the comparison), 14 absorbed units (Kasetsart’s 2567/2 labels, Rajamangala Phra Nakhon). Left: 17 pairs under review (Suan Sunandha political science, UTCC graduate school, Asia-Pacific nursing …), 3 splits across Western University’s reporting units; keep the university-level cross-check (compared units vs all units, >5 points) as the research team’s review list",
       "evidence": "meta.trend.continuity, fromOnlyStudents, toOnlyStudents"
     },
     {

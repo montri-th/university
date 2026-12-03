@@ -282,7 +282,9 @@ test('the change map’s province chips read the change, never the students', ()
     assert.ok(/^[▲▼◆] [+−]?\d+\.\d%$/.test(c.value) || /^[+−][\d,]+ คน$/.test(c.value) || c.value === 'ไม่เปลี่ยน', `${c.id}: “${c.value}”`);
     assert.match(c.title, /จาก [\d,]+ เป็น [\d,]+ คน$/);
   }
-  assert.equal(chips[0].id, 'BKK', 'the biggest move in people is placed first');
+  const measured = m.provinces.filter(p => p.state === 'measured');
+  const biggest = Math.max(...measured.map(p => Math.abs(p.change.delta)));
+  assert.equal(Math.abs(m.provinces.find(p => p.code === chips[0].id).change.delta), biggest, 'the biggest move in people is placed first');
   const small = chips.filter(c => c.state === 'small');
   assert.ok(small.every(c => / คน$/.test(c.value) || c.value === 'ไม่เปลี่ยน'), 'a small base is said in people');
   assert.equal(changeChips(m, {code: 'CMI'})[0].id, 'CMI', 'the selected province first');
@@ -298,4 +300,25 @@ test('a confirmed split is one row: its new faculties together against the facul
   assert.deepEqual(rows.map(r => r.label).sort(), ['ก + ข', 'ค']);
   assert.equal(rows.find(r => r.label === 'ก + ข').change.delta, 50);
   assert.deepEqual(trendFaculties({faculties: unit.faculties}).length, 3, 'no group, no extra row');
+});
+
+test('the change Aha shows the same change without the open-admission universities, where the scope holds them', async () => {
+  const {data} = load();
+  const tr = buildTrend(data.units, {types: data.types, nameOf});
+  const open = data.units.filter(u => u.type?.id === 'open');
+  assert.ok(open.length >= 2, 'the two open-admission universities');
+  const rest = sumChange(data.units.filter(u => u.type?.id !== 'open'));
+  assert.deepEqual(tr.withoutOpen.change, rest, 'the rest, by the same sums');
+  assert.deepEqual([...tr.withoutOpen.excluded].sort(), [...new Set(open.map(u => u.uni.name))].sort());
+  const t = text(changeAhaBlock(tr));
+  assert.match(t, new RegExp(`ไม่นับมหาวิทยาลัยเปิด \\(.+\\) ทุกประเภท [▲▼◆] [+−]?\\d+\\.\\d% ไม่นับมหาวิทยาลัยเปิด [▲▼◆] [+−]?\\d+\\.\\d%`));
+  // a province without an open-admission university has no such comparison; one with only them neither
+  const cmi = buildTrend(data.units.filter(u => u.province === 'CMI'), {province: 'CMI', types: data.types, nameOf});
+  assert.equal(cmi.withoutOpen, undefined);
+  assert.equal(buildTrend(open, {types: data.types, nameOf}).withoutOpen, undefined);
+  const bkk = buildTrend(data.units.filter(u => u.province === 'BKK'), {province: 'BKK', types: data.types, nameOf});
+  assert.ok(bkk.withoutOpen && text(changeAhaBlock(bkk, {province: 'BKK'})).includes('ไม่นับมหาวิทยาลัยเปิด'));
+  const {translate, registerDictionary} = await import('../js/shell/i18n.js');
+  registerDictionary((await import('../js/lang-en.js')).default);
+  for (const s of ['การเปลี่ยนแปลงเมื่อไม่นับมหาวิทยาลัยเปิด', 'ทุกประเภท', 'ไม่นับมหาวิทยาลัยเปิด', `ไม่นับมหาวิทยาลัยเปิด (${tr.withoutOpen.excluded.join(' · ')})`]) assert.ok(translate(s), s);
 });

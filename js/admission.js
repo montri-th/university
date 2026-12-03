@@ -125,8 +125,11 @@ export function admissionProvinceHTML(universities, admission, {province = '', l
     ? `อีก ${num(elsewhere.length)} มหาวิทยาลัยมีที่นั่งที่ยังระบุจังหวัดไม่ได้ ดูในหน้ามหาวิทยาลัย`
     : `อีก ${num(elsewhere.length)} มหาวิทยาลัยมีหน่วยรายงานหลายจังหวัด ดูจำนวนรับในหน้ามหาวิทยาลัย`}</p>` : '';
   const count = new Set([...placed, ...elsewhere].map(x => x.u.id)).size;
-  return `<section class="panel-section admission-section"><div class="section-heading"><h3>${pic('programme')}${esc(label)}</h3><span class="hint">${nw(`${num(count)} มหาวิทยาลัย`)}</span></div>
-    ${list}${more}${others}</section>`;
+  // placed by reporting unit, the province's seats add up: the total first, as on a university's panel
+  const total = admission.placement && placed.length
+    ? `<p class="admission-total">${nw(`<strong class="data-number">${num(placed.reduce((n, x) => n + x.seats, 0))}</strong> ที่นั่ง`)} <span class="hint">${nw(`${num(placed.length)} มหาวิทยาลัย`)}</span></p>` : '';
+  return `<section class="panel-section admission-section"><div class="section-heading"><h3>${pic('programme')}${esc(label)}</h3><span class="hint">${admission.placement ? 'ที่นั่ง' : nw(`${num(count)} มหาวิทยาลัย`)}</span></div>
+    ${total}${list}${more}${others}</section>`;
 }
 
 /** The whole country: one fact line — how many universities the table covers and their seats. */

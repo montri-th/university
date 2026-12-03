@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "product-statement",
   "productId": "citymeter-university",
-  "productVersion": "0.1.18",
+  "productVersion": "0.1.19",
   "updatedOn": "2026-12-04",
   "dataset_id": "research.TH.university",
   "datasetGroup": "Living",
@@ -129,7 +129,7 @@
     "no English names for universities, units, campuses or faculties in the master",
     "reuse terms of the logos are not established in the source",
     "research follow-ups in DATA_METHOD.md §12 (2 site/unit province conflicts kept as the file reports them, 9 roster points in another province)",
-    "the enrolment change compares academic units reporting in semester 2 of both 2567 and 2568, and since 0.1.17 a unit the research team confirmed another continues (46_UNIT_CONTINUITY; 0.1.18: 58 academic units and 2 splits inside one reporting unit, 93% of today’s students); a unit that changed its reporting without a confirmed pair, a split across reporting units and a faculty that moved part of its students (partial_move, being recorded: Suan Sunandha, Assumption) are read as they report, which lowers Bangkok’s figure",
+    "the enrolment change compares academic units reporting in semester 2 of both 2567 and 2568 and the units the research team confirmed continue or absorb one another (46_UNIT_CONTINUITY; 0.1.19: 59 continued, 2 splits, 14 absorbed, 93% of today’s students), without 11 faculties that moved part of their students to a new unit; 17 pairs under review and Western University’s splits across reporting units are read as they report; the open-admission universities move provincial figures, so the change Aha shows them apart",
     "published tuition covers 37 of 173 institutions, bachelor’s regular track charged to a Thai student; admission is TCAS 2569 round 3 only (CUPT table of 2026-06-10, each shared pool once; 3,609 of 155,381 seats have no province: three universities without a reporting unit in the 2568/2 file, one row without a unit, one pool across two provinces)"
   ],
   "claimBoundary": {

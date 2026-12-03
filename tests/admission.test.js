@@ -90,6 +90,11 @@ test('a province: bars only for universities whose every reporting unit lies in 
       if (admission.placement) assert.ok(admission.byUni.get(id).byProvince?.[code] > 0, `${uni.name} has seats placed in ${code}`);
       else assert.ok(uni.units.every(x => x.province === code), `${uni.name} is placed in ${code} only with all its units there`);
     }
+    if (admission.placement) {
+      // the province's total is the seats placed in it, and the bars are its parts
+      const placedHere = overview.universities.reduce((n, u) => n + (admission.byUni.get(u.id)?.byProvince?.[code] || 0), 0);
+      if (placedHere) assert.match(text(html), new RegExp(`^${admissionLabel(admission.meta)} ที่นั่ง ${placedHere.toLocaleString('th-TH')} ที่นั่ง ${ids.length} มหาวิทยาลัย`));
+    }
     const others = overview.universities.filter(u => admission.placement ? admission.byUni.get(u.id)?.unplaced > 0
       : admission.byUni.get(u.id)?.rows && !u.uni.units.every(x => x.province === code));
     if (others.length) assert.match(text(html), new RegExp(`อีก ${others.length} มหาวิทยาลัยมี`));

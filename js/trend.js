@@ -128,8 +128,8 @@ export function changeHeadlineHTML(c, {coverage = null} = {}) {
 
 /**
  * Pure: the trend of a scope of units — the overview (national or one province) under the current filters.
- * {total, coverage, byType: [{label, id, change}], provinces?: [{code, label, change}], shrinking?, measured?,
- *  universities?: [{id, label, change}]}
+ * {total, coverage, byType: [{label, id, change}], withoutOpen?: {change, excluded: [university names]},
+ *  provinces?: [{code, label, change}], shrinking?, measured?, universities?: [{id, label, change}]}
  */
 export function buildTrend(units, {province = '', types = [], nameOf = c => c, universities = []} = {}) {
   const total = sumChange(units);
@@ -138,6 +138,13 @@ export function buildTrend(units, {province = '', types = [], nameOf = c => c, u
   const byType = types.map(t => ({id: t.id, label: t.short || t.th, title: t.th, change: sumChange(units.filter(u => u.type?.id === t.id))}))
     .filter(r => r.change.state !== 'no_data').sort((a, b) => order(b.change) - order(a.change));
   const out = {total, coverage, byType};
+  // The open-admission universities report every student in their unit's province (the students' Aha shows its share
+  // without them too): the same change without them, where the scope holds them and something else
+  const open = (units || []).filter(u => u.type?.id === 'open');
+  if (open.length && open.length < units.length) {
+    const change = sumChange(units.filter(u => u.type?.id !== 'open'));
+    if (change.state !== 'no_data') out.withoutOpen = {change, excluded: [...new Set(open.map(u => u.uni?.name).filter(Boolean))]};
+  }
   if (!province) {
     const by = new Map();
     for (const u of units || []) { if (!by.has(u.province)) by.set(u.province, []); by.get(u.province).push(u); }

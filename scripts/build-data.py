@@ -221,7 +221,7 @@ def continuity(rows, period_students):
     pairs = []
     for r in rows:
         o, n = r['old_academic_unit_context_id'].strip(), r['new_academic_unit_context_id'].strip()
-        if not o or not n or r['relation'].strip() == 'partial_move':  # read by partial_moves()
+        if not o or not n or r['relation'].strip() in ('partial_move', 'absorbed'):  # read by partial_moves(), absorbed()
             continue
         if (r['old_period'], r['new_period']) != ('2/2567', '2/2568'):
             sys.exit(f"46_UNIT_CONTINUITY: {r['pair_id']}: periods {r['old_period']} → {r['new_period']}")
@@ -279,6 +279,37 @@ def partial_moves(rows, period_students):
     stats = {'academicUnits': len(out), 'prev': sum(period_students[o][TREND_FROM] for o in out),
              'cur': sum(period_students[o][TREND_TO] for o in out), 'movedTo': sum(period_students[n][TREND_TO] for n in new_ids)}
     return out, new_ids, stats
+
+
+def absorbed(rows, period_students):
+    """46_UNIT_CONTINUITY rows of relation `absorbed` → ({unit: [academic units it absorbed]}, {unit: university}, stats).
+
+    An academic unit that reported in 2567/2 only, whose students the file reports in 2568/2 under a unit that reports
+    in both semesters — the same faculty under another code or another campus's reporting unit in the earlier file
+    (Kasetsart's architecture faculty: 1,638 students under its Sriracha unit in 2567/2, 66 under Bangkhen's) — is part
+    of that unit: the unit's 2567/2 figure is its own plus the units it absorbed. A unit absorbed by one unit only; the
+    absorbing unit must report in both semesters and the absorbed one in 2567/2 only, with the figures the tab states,
+    or the build stops; a pair under review changes nothing."""
+    into, uni, olds = collections.defaultdict(list), {}, set()
+    for r in rows:
+        if r['relation'].strip() != 'absorbed' or r['status'].strip() != 'confirmed':
+            continue
+        o, n = r['old_academic_unit_context_id'].strip(), r['new_academic_unit_context_id'].strip()
+        po, pn = period_students.get(o, {}), period_students.get(n, {})
+        if TREND_FROM not in po or TREND_TO in po:
+            sys.exit(f"46_UNIT_CONTINUITY: {r['pair_id']}: an absorbed unit must report in 2567/2 only")
+        if TREND_FROM not in pn or TREND_TO not in pn:
+            sys.exit(f"46_UNIT_CONTINUITY: {r['pair_id']}: the absorbing unit must report in both semesters")
+        if whole(r['students_old']) != po[TREND_FROM] or whole(r['students_new']) != pn[TREND_TO]:
+            sys.exit(f"46_UNIT_CONTINUITY: {r['pair_id']}: students differ from 19_UNIT_PERIOD_STATS")
+        if o in olds:
+            sys.exit(f"46_UNIT_CONTINUITY: {r['pair_id']}: a unit is absorbed twice")
+        if uni.setdefault(n, r['university_reference_id']) != r['university_reference_id']:
+            sys.exit(f"46_UNIT_CONTINUITY: {r['pair_id']}: an absorbing unit under two universities")
+        olds.add(o)
+        into[n].append(o)
+    stats = {'pairs': len(olds), 'academicUnits': len(into), 'prev': sum(period_students[o][TREND_FROM] for o in olds)}
+    return dict(into), uni, stats
 
 
 def jlist(v):
@@ -508,6 +539,13 @@ def main():
     partial_old, partial_new, partial_stats = partial_moves(tabs['46_UNIT_CONTINUITY'], period_students)
     if partial_new & (set(linked_from) | {n for _, news, _ in cont_splits for n in news}):
         sys.exit('46_UNIT_CONTINUITY: a unit that receives a partial move is also continued from another')
+    absorbed_into, absorbed_uni, absorbed_stats = absorbed(tabs['46_UNIT_CONTINUITY'], period_students)
+    absorbed_ids = set(absorbed_into) | {o for olds in absorbed_into.values() for o in olds}
+    other_ids = (set(linked_from) | {o for olds in linked_from.values() for o in olds} | partial_old | partial_new
+                 | {x for olds, news, _ in cont_splits for x in [*olds, *news]})
+    if absorbed_ids & other_ids:
+        sys.exit('46_UNIT_CONTINUITY: a unit of an absorbed pair is in another pair')
+    absorbed_used = set()
     linked_used = set()
     units = []
     faculty_place = {}  # academic unit context id → (unit key, index in that unit's faculty list as written)
@@ -534,6 +572,11 @@ def main():
                     sys.exit(f'46_UNIT_CONTINUITY: {x[6]} is paired under another university')
                 before = sum(period_students[o][TREND_FROM] for o in linked_from[x[6]])
                 linked_used.add(x[6])
+            if before is not None and x[6] in absorbed_into:
+                if absorbed_uni[x[6]] != r['university_reference_id']:
+                    sys.exit(f'46_UNIT_CONTINUITY: {x[6]} absorbs a unit under another university')
+                before += sum(period_students[o][TREND_FROM] for o in absorbed_into[x[6]])
+                absorbed_used.add(x[6])
             if before is not None and TREND_TO in ps:
                 prev += before; cur += ps[TREND_TO]
                 x.append(before)
@@ -996,6 +1039,8 @@ def main():
     # ---------- enrolment change (same academic unit, same semester one year apart) ----------
     if linked_used != set(linked_from):
         sys.exit(f'46_UNIT_CONTINUITY: {len(set(linked_from) - linked_used)} paired units are not faculties of 2568/2')
+    if absorbed_used != set(absorbed_into):
+        sys.exit(f'46_UNIT_CONTINUITY: {len(set(absorbed_into) - absorbed_used)} absorbing units are not faculties of 2568/2')
     # a confirmed split: the unit it continues against its new academic units together, read at the reporting unit
     # that holds them all and listed there as one group (`groups`: [faculty indexes, 2567/2]); a split whose new units
     # sit in several reporting units waits
@@ -1021,9 +1066,10 @@ def main():
         split_new |= set(news)
         split_prev += g_prev
         split_cur += g_cur
+    absorbed_old = {o for olds in absorbed_into.values() for o in olds}
     linked_old = {o for olds in linked_from.values() for o in olds} | split_old
     from_only = sum(p[TREND_FROM] for k, p in period_students.items()
-                    if TREND_FROM in p and TREND_TO not in p and k not in linked_old)
+                    if TREND_FROM in p and TREND_TO not in p and k not in linked_old and k not in absorbed_old)
     to_only = sum(p[TREND_TO] for k, p in period_students.items()
                   if TREND_TO in p and TREND_FROM not in p and k not in linked_from and k not in split_new)
     matched_ids = [k for k, p in period_students.items() if TREND_FROM in p and TREND_TO in p and k not in partial_old]
@@ -1032,17 +1078,19 @@ def main():
     trend_meta = {
         'from': {'id': TREND_FROM, 'label': '2567/2', 'labelEn': 'academic year 2567 (2024), semester 2'},
         'to': {'id': TREND_TO, 'label': '2568/2', 'labelEn': 'academic year 2568 (2025), semester 2'},
-        'basis': 'the same academic unit (19_UNIT_PERIOD_STATS.academic_unit_context_id) reporting in both semesters, or one the research team confirmed it continues (46_UNIT_CONTINUITY), all study years combined',
+        'basis': 'the same academic unit (19_UNIT_PERIOD_STATS.academic_unit_context_id) reporting in both semesters, or one the research team confirmed it continues or absorbs (46_UNIT_CONTINUITY), all study years combined; a unit that moved part of its students to a new unit (partial_move) is left out',
         'academicUnits': len(matched_ids) + len(linked_from),
         'continuity': {'tab': '46_UNIT_CONTINUITY', 'pairs': sum(len(v) for v in linked_from.values()),
                        'academicUnits': len(linked_from), 'splits': sum(len(u.get('groups', [])) for u in units),
-                       'prev': cont_prev, 'cur': cont_cur, 'groupsWaiting': cont_groups, 'partialMoves': partial_stats},
+                       'prev': cont_prev, 'cur': cont_cur, 'groupsWaiting': cont_groups, 'partialMoves': partial_stats,
+                       'absorbed': absorbed_stats},
         'prev': sum(u['prev'] for u in units), 'cur': sum(u['cur'] for u in units),
         'fromOnlyStudents': from_only, 'toOnlyStudents': to_only,
         'source': {'th': 'แฟ้มนักศึกษา อว. ภาค 2 ปีการศึกษา 2567 และ 2568 (แท็บ 19_UNIT_PERIOD_STATS)',
                    'en': 'MHESI student files, semester 2 of academic years 2567 and 2568 (tab 19_UNIT_PERIOD_STATS)'},
     }
-    if trend_meta['prev'] != sum(period_students[k][TREND_FROM] for k in matched_ids if k in faculty_place) + cont_prev:
+    if trend_meta['prev'] != (sum(period_students[k][TREND_FROM] for k in matched_ids if k in faculty_place) + cont_prev
+                              + absorbed_stats['prev']):
         sys.exit('trend: the units do not add up to their matched academic units')
     checks['trend'] = {k: trend_meta[k] for k in ('academicUnits', 'prev', 'cur', 'fromOnlyStudents', 'toOnlyStudents', 'continuity')}
 

@@ -215,26 +215,30 @@ export function changeAhaBlock(trend, {province = ''} = {}) {
   const signed = c => (c.state === 'measured' ? `${arrowOf(c.pct)} ${pctText(c.pct)}` : peopleText(c.delta));
   const dir = c => (c.state !== 'measured' ? '' : c.pct < 0 ? ' is-down' : ' is-up');
   const item = (r, action) => `<span class="nowrap"><button type="button" class="link-button" data-action="${action}" data-id="${esc(r.id)}">${esc(r.label)}</button> <span class="data-number${r.change.delta < 0 ? ' is-down' : ' is-up'}">${esc(peopleText(r.change.delta))}</span></span>`;
+  // the same change without the open-admission universities, as the students' Aha shows their share (openCompare)
+  const w = trend.withoutOpen;
+  const rail = w ? `<div class="aha-rail"><p class="aha-rail-title">${pic('compare')}ไม่นับมหาวิทยาลัยเปิด (${esc(w.excluded.map(n => n.replace(/^มหาวิทยาลัย/, '')).join(' · '))})</p>
+      ${changeBarsHTML([{label: 'ทุกประเภท', change: t}, {label: 'ไม่นับมหาวิทยาลัยเปิด', change: w.change}], {ariaLabel: 'การเปลี่ยนแปลงเมื่อไม่นับมหาวิทยาลัยเปิด'})}</div>` : '';
   if (!province) {
     const falls = largestChanges(trend.provinces, {falls: true});
     const whole = `<span class="nowrap">ทั้งประเทศ</span> <strong class="data-number${dir(t)}">${esc(signed(t))}</strong>`;
     if (!trend.shrinking || !falls.length) {
       return `<section class="aha chg-aha" aria-label="ข้อค้นพบ"><p class="eyebrow">ข้อค้นพบ</p>
         <h2><span class="aha-number data-number${dir(t)}">${esc(signed(t))}</span><span class="aha-headline">นักศึกษาในหน่วยเดียวกันทั้งประเทศ</span></h2>
-        <p class="aha-copy">${nw(`ไม่มีจังหวัดที่ลดลง จาก ${num(trend.measured || 0)} จังหวัดที่เทียบได้`)}</p></section>`;
+        <p class="aha-copy">${nw(`ไม่มีจังหวัดที่ลดลง จาก ${num(trend.measured || 0)} จังหวัดที่เทียบได้`)}</p>${rail}</section>`;
     }
     return `<section class="aha chg-aha" aria-label="ข้อค้นพบ"><p class="eyebrow">ข้อค้นพบ</p>
       <h2><span class="aha-number data-number">${num(trend.shrinking)}</span><span class="aha-headline">จังหวัดที่นักศึกษาในหน่วยเดียวกันลดลง</span></h2>
       <p class="aha-copy">${nw(`จาก ${num(trend.measured)} จังหวัดที่เทียบได้`)} · ${whole}</p>
       <p class="aha-copy chg-aha-list"><span class="chg-aha-label">ลดลงมากที่สุด</span> ${falls.map(r => item(r, 'select-province')).join(' · ')}</p>
-      <div class="aha-actions"><button type="button" data-action="open-charts" class="btn quiet">เปรียบเทียบจังหวัด</button></div></section>`;
+      ${rail}<div class="aha-actions"><button type="button" data-action="open-charts" class="btn quiet">เปรียบเทียบจังหวัด</button></div></section>`;
   }
   const movers = largestChanges(trend.universities);
   return `<section class="aha chg-aha" aria-label="ข้อค้นพบ"><p class="eyebrow">ข้อค้นพบ</p>
     <h2><span class="aha-number data-number${dir(t)}">${esc(signed(t))}</span><span class="aha-headline">นักศึกษาในหน่วยเดียวกันใน${esc(provinceName(province))}</span></h2>
     <p class="aha-copy">${nw(`${num(t.prev)} → ${num(t.cur)} คนในหน่วยเดียวกัน`)}${t.state === 'measured' ? ` · ${nw(esc(peopleText(t.delta)))}` : ''}</p>
     ${movers.length ? `<p class="aha-copy chg-aha-list"><span class="chg-aha-label">เปลี่ยนมากที่สุด</span> ${movers.map(r => item(r, 'select-uni')).join(' · ')}</p>` : ''}
-    <div class="aha-actions"><button type="button" data-action="open-charts" class="btn quiet" data-value="unis">เปรียบเทียบมหาวิทยาลัย</button></div></section>`;
+    ${rail}<div class="aha-actions"><button type="button" data-action="open-charts" class="btn quiet" data-value="unis">เปรียบเทียบมหาวิทยาลัย</button></div></section>`;
 }
 
 /* ---------- Overview ---------- */
