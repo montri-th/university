@@ -15,6 +15,7 @@
  */
 import {provinceByCode, metricOf, provinceTotals} from './model.js';
 import {buildMetricRamp, classify} from './scales.js';
+import {changeOf, classifyChange, changeRampModel} from './trend.js';
 import {featureBounds, firstLineLayerId, GEOJSON_MAXZOOM} from './map-layers.js';
 
 export const PROVINCE_FILL_MAX_ZOOM = 10.5;
@@ -38,6 +39,17 @@ export function buildProvinceModel(units, geojson, {metric = 'students'} = {}) {
     return {id: code, code, name: meta.th, nameEn: meta.en, value: t?.value || 0, count: t?.count || 0, students: t?.students || 0,
       label: f.properties?.label || null, feature: f};
   });
+  if (metric === 'change') {
+    // the change of students in the same academic units (js/trend.js): LDS `delta`, zero change in the middle
+    for (const p of provinces) {
+      const t = totals.get(p.code);
+      p.change = changeOf(t?.prev || 0, t?.cur || 0);
+      const c = classifyChange(p.change);
+      p.state = c.state; p.fill = c.fill; p.ink = c.ink; p.outline = c.outline || null;
+    }
+    return {metric, provinces, byCode: new Map(provinces.map(p => [p.code, p])), ramp: changeRampModel(),
+      zeroCount: 0, smallCount: provinces.filter(p => p.state === 'small_base').length, noDataCount: provinces.filter(p => p.state === 'no_data').length};
+  }
   const ramp = buildMetricRamp(provinces.map(p => p.value), {metric, unit: metricOf(metric).one});
   for (const p of provinces) { const c = classify(p.value, ramp); p.state = c.state; p.fill = c.fill; p.ink = c.ink; p.outline = c.outline || null; }
   return {metric, provinces, byCode: new Map(provinces.map(p => [p.code, p])), ramp, zeroCount: provinces.filter(p => p.state === 'measured_zero').length};
@@ -70,7 +82,7 @@ export function installProvinceLayers(map, geojson) {
       const p = current.byCode.get(id);
       p.selected = id === selectedCode; p.quiet = Boolean(selectedCode) && !p.selected; p.focus = focused.has(id);
       const filled = !p.quiet;
-      map.setFeatureState({source: SOURCE, id}, {fill: p.fill, filled, zero: filled && p.state === 'measured_zero', quiet: p.quiet, selected: p.selected, focus: p.focus});
+      map.setFeatureState({source: SOURCE, id}, {fill: p.fill, filled, zero: filled && (p.state === 'measured_zero' || p.state === 'small_base'), quiet: p.quiet, selected: p.selected, focus: p.focus});
     }
     for (const id of Object.values(PROVINCE_LAYERS)) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
     return current;

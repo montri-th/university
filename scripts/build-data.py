@@ -39,6 +39,10 @@ represents (38 status historical_point_candidate_only): drawn quietly, never cou
 Never: a census of operating campuses, unique persons, people on a campus, a legal boundary, a rank of quality, a
 comparable price. Not copied (meta.excludedFields): review queues, identities, crosswalks, raw source paths, internal
 sheet / Drive URLs, staff tables, 07_FEES rows outside the pilot fee links, admission plans.
+ENROLMENT CHANGE (DATA_METHOD.md §2a) = the students of the same academic unit (19_UNIT_PERIOD_STATS) in semester 2 of
+2567 and of 2568, kept per faculty (the unit's faculty list) and summed per unit over the faculties that report in both
+semesters only (`prev`, `cur`); the 2568/2 figure of every faculty must equal its 02_ACADEMIC_UNITS figure, or the build
+stops.
 """
 import argparse, collections, csv, datetime, hashlib, json, math, os, re, shutil, sys, unicodedata
 
@@ -50,7 +54,11 @@ TABS = ['00_README', '01_UNIVERSITIES', '02_ACADEMIC_UNITS', '03_CAMPUS_ROSTER',
         '16_ENROLMENT', '20_INSTITUTION_CONTEXTS', '26_FEE_COVERAGE', '28_DEMO_READINESS', '29_DEMO_SITES',
         '30_DEMO_GEOMETRY', '31_DEMO_UNIT_SITES', '32_DEMO_OFFERINGS', '33_DEMO_FEE_LINKS', '34_DEMO_ENROLMENT',
         '36_DEMO_FEE_CALCS', '37_NATIONAL_SPATIAL_STATUS', '38_CAMPUS_SPATIAL_STATUS', '39_FACULTY_SPATIAL_STATUS',
-        'LOGO_LIBRARY', 'RETAIL_VENUE_LINKS']
+        '40_UNIVERSITY_COVERAGE', '19_UNIT_PERIOD_STATS', 'LOGO_LIBRARY', 'RETAIL_VENUE_LINKS']
+# Enrolment change (DATA_METHOD.md §2a): the same academic unit in the same semester one year apart. 2568/1 is in
+# 19_UNIT_PERIOD_STATS too, but a first semester always holds more students than the second of the same year, so it
+# is never set beside a second semester.
+TREND_FROM, TREND_TO = '2567_2', '2568_2'
 
 # Institution groups (presentation) from the MHESI student file's institution type (16_ENROLMENT.institution_type_raw);
 # the 2566 roster's types (03_CAMPUS_ROSTER.institution_type_raw) map to the same groups where they name the same kind.
@@ -63,7 +71,14 @@ TYPES = [
     ('private', 'มหาวิทยาลัยเอกชน', 'Private university'),
     ('private_other', 'สถาบัน · วิทยาลัยเอกชน', 'Private institute or college'),
     ('outside', 'สถานศึกษานอกสังกัด อว.', 'Institution outside MHESI'),
+    # Not a category of the MHESI file: the research team's own coverage scope (40_UNIVERSITY_COVERAGE) for an
+    # institution with no 2568/2 unit and no 2566 roster row — a foreign university operating in Thailand (OPS list)
+    # or an international postgraduate institute under its own charter.
+    ('foreign', 'สถาบันต่างประเทศ · นานาชาติ', 'Foreign or international institution'),
 ]
+COVERAGE_TYPE = {  # 40_UNIVERSITY_COVERAGE.coverage_scope → group, only for an institution the file and roster leave untyped
+    'foreign_university_operating_in_thailand': 'foreign', 'international_postgraduate_institute_supplementary': 'foreign',
+}
 TYPE_INDEX = {t[0]: i for i, t in enumerate(TYPES)}
 UNIT_TYPE = {
     'มหาวิทยาลัยรัฐในกำกับ': 'autonomous', 'มหาวิทยาลัยรัฐจำกัดรับ': 'public', 'มหาวิทยาลัยรัฐไม่จำกัดรับ': 'open',
@@ -106,7 +121,7 @@ DEGREE = {'bachelor': 'ba', 'master': 'ma', 'doctorate': 'phd', 'master_or_gradu
           'graduate_unspecified': 'grad'}
 EXCLUDED = ['04_SOURCE_CROSSWALK', '05_REVIEW_QUEUE', '06_DATA_DICTIONARY', '07_FEES (beyond the pilot fee links of 33)',
             '09_HISTORY', '11_IDENTITIES', '12–14 programme tables', '15_RESEARCH_COVERAGE', '17/22 staff tables',
-            '18/25 outcomes', '19_UNIT_PERIOD_STATS', '21_SOURCE_UNION', '23/24 CMU tables', '27_FEE_RESEARCH_LOG',
+            '18/25 outcomes', '19_UNIT_PERIOD_STATS (beyond the students of each academic unit in semester 2 of 2567 and 2568)', '21_SOURCE_UNION', '23/24 CMU tables', '27_FEE_RESEARCH_LOG',
             '35_DEMO_REVIEW', '99_ADMISSION_PLAN', 'review notes, next actions, identity statuses, raw source locators',
             'internal sheet / Drive URLs', 'official institution codes of the MHESI roster (UNIV_ID)', 'canonical ids, source record numbers as fields']
 
@@ -132,7 +147,8 @@ def read_tabs(d):
         if sha256_file(path) != shas[t]['csv_sha256']:
             sys.exit(f'{t}: CSV does not match the export manifest')
         rows = list(csv.reader(open(path, encoding='utf-8')))
-        head = [h.strip() for h in rows[0]]
+        # an unnamed column (a spacer the sheet keeps) is never read; it gets a name so a named one can't be shadowed
+        head = [h.strip() or f'_unnamed_{i}' for i, h in enumerate(rows[0])]
         if len(set(head)) != len(head):
             sys.exit(f'{t}: duplicate header')
         width = len(head)
@@ -378,6 +394,16 @@ def main():
         faculties_by_ctx[ids[0]].append([clean(r['academic_unit_name']), st, whole(r['reported_male_sum']) or 0,
                                          whole(r['reported_female_sum']) or 0, whole(r['programme_level_context_count']) or 0,
                                          UNIT_KINDS.get(r['unit_kind_hint'], 'other'), r['academic_unit_context_id']])
+    period_students = collections.defaultdict(dict)  # academic unit context id → period → students
+    for r in tabs['19_UNIT_PERIOD_STATS']:
+        if r['measurement_basis'] != 'all_study_years_combined':
+            sys.exit(f"19_UNIT_PERIOD_STATS: a basis the build does not read ({r['measurement_basis']!r})")
+        v = whole(r['reported_student_sum'])
+        if v is None or r['source_period'] not in (TREND_FROM, TREND_TO, '2568_1'):
+            continue
+        if r['source_period'] in period_students[r['academic_unit_context_id']]:
+            sys.exit(f"19_UNIT_PERIOD_STATS: {r['academic_unit_context_id']} twice in {r['source_period']}")
+        period_students[r['academic_unit_context_id']][r['source_period']] = v
     units = []
     faculty_place = {}  # academic unit context id → (unit key, index in that unit's faculty list as written)
     for r in ctx_rows:
@@ -391,15 +417,25 @@ def main():
         fac = sorted(faculties_by_ctx[cid], key=lambda x: (-x[1], x[0]))
         if sum(x[1] for x in fac) != st:
             sys.exit(f'{cid}: faculty sums ≠ unit total')
+        prev = cur = 0
         for i, x in enumerate(fac):
             faculty_place[x[6]] = (cid, i)
-        fac = [x[:6] for x in fac]
+            ps = period_students.get(x[6], {})
+            if TREND_TO in ps and ps[TREND_TO] != x[1]:
+                sys.exit(f'{x[6]}: 19_UNIT_PERIOD_STATS {TREND_TO} ≠ 02_ACADEMIC_UNITS ({ps[TREND_TO]} ≠ {x[1]})')
+            if TREND_FROM in ps and TREND_TO in ps:
+                prev += ps[TREND_FROM]; cur += ps[TREND_TO]
+                x.append(ps[TREND_FROM])
+            else:
+                x.append(None)
+        # [name, students, male, female, programmes, kind, students 2567/2 of the same academic unit or null]
+        fac = [x[:6] + [x[7]] for x in fac]
         units.append({
             'key': cid, 'name': clean(r['institution_name_raw']), 'master': clean(r['institution_master_name_raw']),
             'uni': r['university_reference_id'], 'province': province_of(r['institution_province_raw']),
             'type': unit_type.get(cid) or sys.exit(f'{cid}: no institution type'), 'students': st, 'male': m or 0, 'female': f or 0,
             'ba': lv['ba'], 'ma': lv['ma'], 'phd': lv['phd'], 'other': lv['other'], 'faculties': fac,
-            'programmes': whole(r['programme_level_context_count']) or 0,
+            'programmes': whole(r['programme_level_context_count']) or 0, 'prev': prev, 'cur': cur,
         })
     units.sort(key=lambda u: (-u['students'], u['name']))
     unit_idx = {u['key']: i for i, u in enumerate(units)}
@@ -445,11 +481,14 @@ def main():
             rec = roster_by_rec[int(r['spatial_scope_id'].rsplit('R', 1)[1])]
             for ref in jlist(r['university_reference_ids_json']):
                 roster_uni[ref].add(roster_type(rec))
+    coverage_scope = {r['university_reference_id']: r['coverage_scope'] for r in tabs.get('40_UNIVERSITY_COVERAGE', [])}
     for u in unis:
         if not u['type']:
             ts = roster_uni.get(u['key'], set())
             u['type'] = next(iter(ts)) if len(ts) == 1 else ''
             u['typeFrom'] = 'roster2566' if u['type'] else ''
+        if not u['type'] and coverage_scope.get(u['key']) in COVERAGE_TYPE:
+            u['type'], u['typeFrom'] = COVERAGE_TYPE[coverage_scope[u['key']]], 'coverage40'
     checks['universitiesWithoutType'] = [u['name'] for u in unis if not u['type']]
 
     # ---------- logos ----------
@@ -536,7 +575,7 @@ def main():
 
     def coord_role(status):
         s = status
-        if s.startswith('official_published') or s.startswith('official_named'):
+        if s.startswith('official_published') or s.startswith('official_named') or s.startswith('official_operator_published'):
             return 'official'
         if s.startswith('historical_MHESI2566') or s.startswith('historical_official'):
             return 'roster'
@@ -823,7 +862,7 @@ def main():
     uni_idx = {u['key']: i for i, u in enumerate(unis)}
     report['counts']['universities'] = len(unis)
     if any(not u['type'] for u in unis):
-        sys.exit('a shown university has no institution type')
+        sys.exit('a shown university has no institution type: ' + '; '.join(f"{u['key']} {u['name']}" for u in unis if not u['type']))
     checks.pop('universitiesWithoutType', None)
     report['counts']['rosterPoints'] = len(roster_points)
 
@@ -832,13 +871,32 @@ def main():
 
     def col(rows, key, f=lambda v: v):
         return [f(r[key]) for r in rows]
+    # ---------- enrolment change (same academic unit, same semester one year apart) ----------
+    from_only = sum(p[TREND_FROM] for p in period_students.values() if TREND_FROM in p and TREND_TO not in p)
+    to_only = sum(p[TREND_TO] for p in period_students.values() if TREND_TO in p and TREND_FROM not in p)
+    matched_ids = [k for k, p in period_students.items() if TREND_FROM in p and TREND_TO in p]
+    trend_meta = {
+        'from': {'id': TREND_FROM, 'label': '2567/2', 'labelEn': 'academic year 2567 (2024), semester 2'},
+        'to': {'id': TREND_TO, 'label': '2568/2', 'labelEn': 'academic year 2568 (2025), semester 2'},
+        'basis': 'the same academic unit (19_UNIT_PERIOD_STATS.academic_unit_context_id) reporting in both semesters, all study years combined',
+        'academicUnits': len(matched_ids),
+        'prev': sum(u['prev'] for u in units), 'cur': sum(u['cur'] for u in units),
+        'fromOnlyStudents': from_only, 'toOnlyStudents': to_only,
+        'source': {'th': 'แฟ้มนักศึกษา อว. ภาค 2 ปีการศึกษา 2567 และ 2568 (แท็บ 19_UNIT_PERIOD_STATS)',
+                   'en': 'MHESI student files, semester 2 of academic years 2567 and 2568 (tab 19_UNIT_PERIOD_STATS)'},
+    }
+    if trend_meta['prev'] != sum(period_students[k][TREND_FROM] for k in matched_ids if k in faculty_place):
+        sys.exit('trend: the units do not add up to their matched academic units')
+    checks['trend'] = {k: trend_meta[k] for k in ('academicUnits', 'prev', 'cur', 'fromOnlyStudents', 'toOnlyStudents')}
+
     meta = {
         'dataset': 'CityMETER University', 'datasetTh': 'CityMETER University',
         'registryId': 'research.TH.university', 'registryGroup': 'Living',
         'sheetTitle': SHEET_TITLE, 'sheetModified': a.sheet_modified, 'readOn': a.read_on,
-        'readMethod': 'the owner’s .xlsx export of the whole workbook (Google Sheets, read 2026-11-12), every tab converted to CSV with exact cell values',
+        'readMethod': f'the owner’s .xlsx export of the whole workbook (Google Sheets, read {a.read_on}), every tab converted to CSV with exact cell values',
         'exportSha256': sha256_file(a.xlsx), 'tabs': tab_meta,
         'period': {'be': PERIOD[0], 'semester': PERIOD[1], 'label': '2568/2', 'labelEn': 'academic year 2568 (2025), semester 2'},
+        'trend': trend_meta,
         'checkedOn': '2026-11-10',
         'sources': {
             'students': {'th': 'แฟ้มนักศึกษา อว. ปีการศึกษา 2568 ภาค 2', 'en': 'MHESI student file, academic year 2568 semester 2',
@@ -873,6 +931,8 @@ def main():
             'students': col(units, 'students'), 'male': col(units, 'male'), 'female': col(units, 'female'),
             'ba': col(units, 'ba'), 'ma': col(units, 'ma'), 'phd': col(units, 'phd'), 'other': col(units, 'other'),
             'programmes': col(units, 'programmes'), 'faculties': col(units, 'faculties'),
+            # students of the academic units that report in both 2567/2 and 2568/2, in each period (0 = none matched)
+            'prev': col(units, 'prev'), 'cur': col(units, 'cur'),
         },
         'sites': {
             'key': col(sites, 'key'), 'name': col(sites, 'name'), 'uni': col(sites, 'uni'),

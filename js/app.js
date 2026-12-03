@@ -47,7 +47,8 @@ import {presetFor, applyPreset, fitPitched, fitBuilding, twoPointBearing, screen
 import {installVenueXray} from './shell/venue-xray.js';
 import {guardRetainedTiles, guardElevationFreeze, mapBudget, budgetPixelRatio, watchContext} from './shell/maplibre-guard.js';
 import {buildBreadcrumb, renderBreadcrumb, breadcrumbText, DATASET} from './breadcrumb.js';
-import {rampLegendHTML} from './scales.js';
+import {rampLegendHTML, DELTA_SCALE} from './scales.js';
+import {TREND_MIN_BASE, arrowOf, pctText, peopleText} from './trend.js';
 import {cueMarkup} from './cues.js';
 import {installSiteLabels} from './labels.js';
 import {extentPolygons, buildingsInExtent} from './campus-buildings.js';
@@ -180,7 +181,8 @@ function update({fit = false} = {}) {
   const f = values();
   const station = state.panel.mode === 'station' ? stationById(state.panel.id) : null;
   state.insight = summarizeInsight(state.unitNational, {metric: state.metric, province: f.province, provinces: provinceList(), nameOf});
-  state.focusIds = state.autoFocus && !f.province ? state.insight.ids : [];
+  // The change map reads every comparable province: no province is quieted behind the students' Aha.
+  state.focusIds = state.autoFocus && !f.province && state.metric !== 'change' ? state.insight.ids : [];
   state.stationProfile = station ? buildStationProfile(station, {sites: state.siteNational}) : null;
   state.provinceModel = state.provincesGeo?.features?.length ? buildProvinceModel(state.unitNational, state.provincesGeo, {metric: state.metric}) : null;
   state.page = 0;
@@ -328,7 +330,7 @@ function renderPanel() {
     const f = values();
     const overview = buildOverview(state.unitScope, state.siteScope, {province: f.province, types: state.data.types, metric, allUnits: state.unitNational, nameOf, stations: state.data.stations});
     html = renderOverview({insight: state.insight, overview, focusMode: focusMode(), fillOf: code => state.provinceModel?.byCode.get(code)?.fill || '', ctx});
-    renderMapAha(state.insight);
+    if (metric === 'change') renderMapChangeAha(overview.trend, f.province); else renderMapAha(state.insight);
   } else {
     $('map-aha').hidden = true;
   }
@@ -373,6 +375,18 @@ function renderMapAha(insight) {
   el.innerHTML = `<div>${crumb}<h2><span class="nowrap">${pct(insight.value, insight.total)}</span> ของ${esc(u.subject)}ทั้งประเทศ อยู่ใน <span class="nowrap">${num(items.length)} จังหวัดนี้</span></h2><p>${names}</p></div>${focusMode() === 'auto'
     ? '<button type="button" class="btn" data-action="clear-focus">ดูทุกจังหวัดเท่ากัน</button>'
     : '<button type="button" class="btn primary" data-action="explore-top">โฟกัส</button>'}`;
+}
+
+/** The map's Aha line under the change measure: the change of the scope and, nationally, how many provinces fell. */
+function renderMapChangeAha(trend, province) {
+  const el = $('map-aha'), t = trend?.total;
+  if (!t || t.state === 'no_data') { el.hidden = true; return; }
+  el.hidden = $('panel').classList.contains('is-open');
+  const crumb = `<p class="map-aha-crumb">${esc(breadcrumbText(buildBreadcrumb({province})))}</p>`;
+  const big = t.state === 'measured' ? `${arrowOf(t.pct)} ${pctText(t.pct)}` : peopleText(t.delta);
+  const where = province ? `นักศึกษาในหน่วยเดียวกันใน${esc(nameOf(province))}` : 'นักศึกษาในหน่วยเดียวกันทั้งประเทศ';
+  const line = !province && trend.measured ? `<p>${esc(`ลดลง ${num(trend.shrinking)} จาก ${num(trend.measured)} จังหวัดที่เทียบได้`)}</p>` : `<p>${esc(`${num(t.prev)} → ${num(t.cur)} คนในหน่วยเดียวกัน`)}</p>`;
+  el.innerHTML = `<div>${crumb}<h2><span class="nowrap">${esc(big)}</span> ${where}</h2>${line}</div><button type="button" class="btn" data-action="open-charts"${province ? ' data-value="unis"' : ''}>เปรียบเทียบ</button>`;
 }
 
 function pushHistory() {
@@ -788,13 +802,17 @@ function filterType(id) {
   update({fit: !keep});
 }
 
-/** The measure (นักศึกษา | หน่วยรายงาน): the map, legend, labels, Aha, ranks and charts switch together. */
+/**
+ * The measure (นักศึกษา | หน่วยรายงาน | การเปลี่ยนแปลง): the map, legend, labels, Aha, ranks and charts switch together.
+ * การเปลี่ยนแปลง colours the provinces by the change of students in the same academic units (js/trend.js); the ranks
+ * and counts under it stay in students, the unit the change is made of.
+ */
 function setMetric(value) {
-  const next = value === 'units' ? 'units' : 'students';
+  const next = ['units', 'change'].includes(value) ? value : 'students';
   if (next === state.metric) { syncMetricSwitch(); return; }
   state.metric = next;
   update({fit: state.panel.mode === 'overview'});
-  announce(next === 'units' ? 'วัดด้วยจำนวนหน่วยรายงาน' : 'วัดด้วยจำนวนนักศึกษา (คน)');
+  announce(next === 'units' ? 'วัดด้วยจำนวนหน่วยรายงาน' : next === 'change' ? 'สีจังหวัดตามการเปลี่ยนแปลงของนักศึกษาในหน่วยเดียวกัน ภาค 2 ปีการศึกษา 2567 ถึง 2568' : 'วัดด้วยจำนวนนักศึกษา (คน)');
 }
 function syncMetricSwitch() {
   for (const b of document.querySelectorAll('[data-metric]')) {
@@ -853,6 +871,17 @@ function renderMapStatus(stats) {
 function renderLegend() {
   const u = unit(), steps = $('legend-steps');
   const m = state.provinceModel;
+  if (m?.metric === 'change') {
+    // LDS `delta`, all 41 samples; a small base and no comparison are states of their own, never a colour of the ramp
+    $('legend-title').textContent = 'จังหวัด · การเปลี่ยนแปลงของนักศึกษา';
+    const extra = [
+      m.smallCount ? `<span class="legend-step ramp-zero" title="นักศึกษาในหน่วยที่เทียบได้น้อยกว่า ${num(TREND_MIN_BASE)} คนในภาค 2/2567"><i class="legend-zero" style="background:${DELTA_SCALE.noData};box-shadow:inset 0 0 0 2px ${DELTA_SCALE.zeroOutline}" aria-hidden="true"></i>ฐานน้อย</span>` : '',
+      m.noDataCount ? `<span class="legend-step ramp-zero" title="ไม่มีหน่วยที่รายงานทั้งสองภาค"><i class="legend-zero" style="background:${DELTA_SCALE.noData}" aria-hidden="true"></i>ไม่มีหน่วยเทียบได้</span>` : '',
+    ].join('');
+    steps.innerHTML = rampLegendHTML(m.ramp) + extra;
+    spaceTicks(steps);
+    $('legend-areas').title = 'นักศึกษาในหน่วยเดียวกัน ภาค 2 ปีการศึกษา 2567 → 2568 · ส้ม = ลดลง · เขียว = เพิ่มขึ้น';
+  } else {
   $('legend-title').textContent = `จังหวัด · ${u.label}`;
   // All 41 LDS samples with value ticks (owner standing rule), plus the measured-zero swatch when zero occurs.
   steps.innerHTML = m?.ramp?.levels.length
@@ -860,6 +889,7 @@ function renderLegend() {
     : `<span class="hint">ไม่มี${esc(u.subject)}ในตัวกรองนี้</span>`;
   spaceTicks(steps);
   $('legend-areas').title = `${u.label}รวมต่อจังหวัดตามหน่วยรายงาน · สีเข้ม = มาก`;
+  }
   const size = Math.max(6, Math.round(2 * pinRadius(13)));
   $('legend-pin-label').innerHTML = `<span class="size-step"><i class="size-dot" style="--d:${size}px" aria-hidden="true"></i><span>1 วิทยาเขต</span></span>`;
   $('legend-pin').title = '1 สัญลักษณ์ = 1 พื้นที่มหาวิทยาลัยที่ทีมวิจัยตรวจ · สีและรูปทรง = ประเภทสถาบัน';
@@ -1638,7 +1668,7 @@ function restoreFromURL() {
   const p = nav.read();
   for (const f of FIELDS) if (p.has(f)) { const v = f === 'province' ? provinceCodeFrom(p.get(f)) : p.get(f); if (f === 'search' || [...($(f).options || [])].some(o => o.value === v)) $(f).value = v; }
   if (['provinces', 'types', 'unis'].includes(p.get('view'))) state.view = p.get('view');
-  if (p.get('metric') === 'units') state.metric = 'units';
+  if (['units', 'change'].includes(p.get('metric'))) state.metric = p.get('metric');
   if (p.get('areas') === 'all') state.autoFocus = false;
   state.view3d = p.get('view3d') !== '0';
   const station = stationById(p.get('station'));

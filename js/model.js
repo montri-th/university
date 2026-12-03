@@ -24,6 +24,8 @@ import {seriesOf} from './cues.js';
 export const METRICS = Object.freeze({
   students: Object.freeze({id: 'students', one: 'คน', label: 'นักศึกษา', subject: 'นักศึกษา', per: 'คน'}),
   units: Object.freeze({id: 'units', one: 'หน่วย', label: 'หน่วยรายงาน', subject: 'หน่วยรายงาน', per: 'หน่วย'}),
+  // The map reads the change of students in the same academic units (js/trend.js); counts and ranks stay in students.
+  change: Object.freeze({id: 'change', one: 'คน', label: 'การเปลี่ยนแปลง', subject: 'นักศึกษา', per: 'คน'}),
 });
 export const metricOf = id => METRICS[id] || METRICS.students;
 /** Unit words for a measure. */
@@ -36,7 +38,7 @@ export const valueOf = (a, metric = 'students') => (metric === 'units' ? a?.coun
 /** Short labels for tight places (chart columns, chips); the full Thai label stays in titles, legends and lists. */
 export const TYPE_SHORT = Object.freeze({
   autonomous: 'รัฐในกำกับ', public: 'รัฐจำกัดรับ', open: 'รัฐไม่จำกัดรับ', rajabhat: 'ราชภัฏ', rmut: 'ราชมงคล',
-  private: 'เอกชน', private_other: 'สถาบันเอกชน', outside: 'นอกสังกัด อว.',
+  private: 'เอกชน', private_other: 'สถาบันเอกชน', outside: 'นอกสังกัด อว.', foreign: 'ต่างประเทศ · นานาชาติ',
 });
 
 /** Levels of the student file (LEV_NAME_TH): ป.ตรี · ป.โท · ป.เอก, and every other level the file names. */
@@ -182,8 +184,9 @@ export function decodeDataset(json, index = null) {
     const province = codes[U.province[i]];
     const u = {id: key, kind: 'unit', name: U.name[i], uni, province, type: t, series: t.series,
       students: U.students[i], male: U.male[i], female: U.female[i], ba: U.ba[i], ma: U.ma[i], phd: U.phd[i], other: U.other[i],
-      programmes: U.programmes[i],
-      faculties: (U.faculties[i] || []).map(([name, students, male, female, programmes, kind]) => ({name, students, male, female, programmes, kind})),
+      programmes: U.programmes[i], prev: U.prev?.[i] || 0, cur: U.cur?.[i] || 0,
+      // prev: students of the same academic unit in 2567/2, or null when it does not report in both semesters
+      faculties: (U.faculties[i] || []).map(([name, students, male, female, programmes, kind, prev = null]) => ({name, students, male, female, programmes, kind, prev})),
       site: null};
     u.search = lower([u.name, uni.name, provinceName(province), provinceEn(province)].join(' '));
     uni.units.push(u);
@@ -282,8 +285,9 @@ export function provinceTotals(units, metric = 'students') {
   const by = new Map();
   for (const u of units) {
     let p = by.get(u.province);
-    if (!p) by.set(u.province, p = {code: u.province, value: 0, count: 0, students: 0});
+    if (!p) by.set(u.province, p = {code: u.province, value: 0, count: 0, students: 0, prev: 0, cur: 0});
     p.value += unitValue(u, metric); p.count++; p.students += u.students;
+    if (u.prev > 0) { p.prev += u.prev; p.cur += u.cur || 0; }
   }
   return by;
 }
@@ -293,8 +297,9 @@ export function universitiesOf(units, metric = 'students') {
   const by = new Map();
   for (const u of units) {
     let x = by.get(u.uni.id);
-    if (!x) by.set(u.uni.id, x = {uni: u.uni, id: u.uni.id, name: u.uni.name, series: u.series, type: u.type, value: 0, count: 0, students: 0, provinces: new Set()});
+    if (!x) by.set(u.uni.id, x = {uni: u.uni, id: u.uni.id, name: u.uni.name, series: u.series, type: u.type, value: 0, count: 0, students: 0, provinces: new Set(), prev: 0, cur: 0});
     x.value += unitValue(u, metric); x.count++; x.students += u.students; x.provinces.add(u.province);
+    if (u.prev > 0) { x.prev += u.prev; x.cur += u.cur || 0; }
   }
   return [...by.values()].sort((a, b) => b.value - a.value || b.students - a.students || COLLATOR.compare(a.name, b.name));
 }

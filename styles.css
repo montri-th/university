@@ -512,19 +512,18 @@ td small { display: block; color: var(--text-metadata); font-size: 12px; margin-
   .map-panel.is-detail-zoom .map-dock:has(> .map-aha[hidden]), .map-panel.is-tight .map-dock:has(> .map-aha[hidden]) { display: none; }
   .map-dock .map-legend { position: static; max-width: none; padding: 6px 10px 6px; gap: 4px; border: 0; border-radius: 0; background: transparent; }
   .map-dock .map-aha:not([hidden]) + .map-legend { border-top: 1px solid var(--border-hairline); }
-  /* Legend in one row: the measure switch, then the level (with the zero swatch at its end) over the ramp. */
-  .map-dock #legend-areas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 6px; }
-  .map-dock .metric-switch { grid-row: 1 / span 2; grid-column: 1; }
-  .map-dock .metric-switch button { min-height: 34px; padding: 2px 10px; }
-  /* Three measures (0.2.0): a little tighter (buttons, gaps, zero swatch) so the legend title keeps one line at 390 px. */
-  .map-dock .metric-switch button { padding: 2px 8px; }
-  .map-dock .legend-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .map-dock .legend-title { grid-row: 1; grid-column: 2; font-size: 11px; line-height: 1.25; font-weight: 600; color: var(--text-secondary); margin: 0; }
-  .map-dock .legend-steps { display: contents; }
-  .map-dock .legend-ramp { grid-row: 2; grid-column: 2 / -1; width: 100%; min-width: 0; max-width: 280px; }
-  .map-dock .ramp-zero { grid-row: 1; grid-column: 3; flex-direction: row; gap: 4px; min-width: 0; }
+  /* Legend in two rows (0.1.14, three measures): the measure switch, then the ramp with its state swatches beside it.
+     The switch names the measure, so the title is read by assistive technology only; the change view's two state
+     swatches (small base, no comparison) each keep their own place instead of sharing one cell. */
+  .map-dock #legend-areas { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 4px 6px; }
+  .map-dock .metric-switch { grid-row: 1; grid-column: 1; justify-self: start; }
+  .map-dock .metric-switch button { min-height: 34px; padding: 2px 9px; }
+  .map-dock .legend-title { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .map-dock .legend-steps { grid-row: 2; grid-column: 1; display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 4px 10px; min-width: 0; }
+  .map-dock .legend-ramp { flex: 1 1 auto; width: auto; min-width: 0; max-width: 280px; }
+  .map-dock .ramp-zero { flex: 0 0 auto; flex-direction: row; gap: 4px; min-width: 0; white-space: nowrap; }
   .map-dock .ramp-zero i { width: 14px; height: 10px; }
-  .map-dock .legend-steps > .hint { grid-row: 2; grid-column: 2 / -1; }
+  .map-dock .legend-steps > .hint { flex: 1 1 auto; }
   .legend-marks { display: none; }
   .map-status { display: none; }
   .map-aha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 8px 7px 10px; }
@@ -950,3 +949,35 @@ td.num, th.num { text-align: right; }
   .fee-value { grid-area: value; }
   .fee-row .fee-track { grid-area: track; }
 }
+
+/* ---------- Enrolment change (js/trend.js) ----------
+   Diverging bars on one shared scale: a zero line in the middle, a decrease to the left and an increase to the right,
+   in the change's own LDS `delta` sample. The arrow, the signed percentage and the people beside every bar carry the
+   reading without colour (the family asks for it under red–green deficiencies). No bracket, no coloured rail. */
+.chg-section .chg-sub { margin-top: 14px; }
+.chg-headline { margin: 2px 0 2px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.chg-headline-value { font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
+.chg-headline-people { font-size: 14px; color: var(--text-secondary); }
+.chg-basis { margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+.chg-strip { list-style: none; margin: 6px 0 0; padding: 0; }
+.chg-strip > li { border-bottom: 1px solid var(--border-hairline); }
+.chg-strip > li:last-child { border-bottom: 0; }
+.chg-row { display: grid; grid-template-columns: minmax(86px, 1.1fr) minmax(96px, 1.3fr) 66px; align-items: center; gap: 8px;
+  width: 100%; padding: 6px 0; min-height: 36px; text-align: left; }
+.chg-row-link { background: none; border: 0; border-radius: 3px; color: inherit; font: inherit; cursor: pointer; }
+.chg-row-link:hover { background: var(--surface-alt); }
+.chg-name { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.chg-track { position: relative; display: block; height: 12px; background: var(--surface-soft); border-radius: 2px; }
+.chg-zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1.5px; margin-left: -0.75px; background: var(--border-emphasis); }
+.chg-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(24, 35, 39, 0.28); }
+.chg-value { font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 480px) {
+  .chg-row { grid-template-columns: 1fr auto; grid-template-areas: 'name value' 'track track'; row-gap: 4px; }
+  .chg-name { grid-area: name; }
+  .chg-value { grid-area: value; }
+  .chg-row .chg-track { grid-area: track; }
+}
+.chg-strip > li.chg-gap { border-bottom: 1px solid var(--border-hairline); padding: 3px 0; text-align: center; font-size: 11px; color: var(--text-metadata); }
+/* The change view's Aha (js/panel.js#changeAhaBlock): the falls listed with their people, on wrapping lines. */
+.chg-aha .chg-aha-list { line-height: 1.75; }
+.chg-aha .chg-aha-label { color: var(--text-secondary); margin-right: 4px; }

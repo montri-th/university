@@ -23,6 +23,7 @@ import {areaWord} from './areas.js';
 import {cueMarkup} from './cues.js';
 import {actionBar} from './ask.js';
 import {tuitionAxisHTML, tuitionBandHTML, tuitionFacultiesHTML, tuitionRank, priceFill, axisPos, baht} from './tuition.js';
+import {changeBarsHTML, changeHeadlineHTML, largestChanges, pctText, peopleText, arrowOf} from './trend.js';
 
 const NUMBER = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -200,6 +201,41 @@ export function ahaBlock({insight, summary, focusMode = 'auto', unit, province =
       <div class="aha-actions">${toggle}<button type="button" data-action="open-charts" class="btn quiet">เปรียบเทียบจังหวัด</button></div></section>`;
 }
 
+/**
+ * The Aha of the change view (the map reads the change, so the first finding does too; AGENTS.md “Measure is a
+ * contract”). Whole country: how many comparable provinces fell, and the ones that lost the most students in the same
+ * units. A province: its own change, and the universities that moved the most, in people. Never a 0 for no comparison.
+ */
+export function changeAhaBlock(trend, {province = ''} = {}) {
+  const t = trend?.total;
+  if (!t || t.state === 'no_data') {
+    return `<section class="aha" aria-label="ข้อค้นพบ"><p class="eyebrow">ข้อค้นพบ</p><h2>ไม่มีหน่วยที่รายงานทั้งสองภาค</h2></section>`;
+  }
+  const signed = c => (c.state === 'measured' ? `${arrowOf(c.pct)} ${pctText(c.pct)}` : peopleText(c.delta));
+  const dir = c => (c.state !== 'measured' ? '' : c.pct < 0 ? ' is-down' : ' is-up');
+  const item = (r, action) => `<span class="nowrap"><button type="button" class="link-button" data-action="${action}" data-id="${esc(r.id)}">${esc(r.label)}</button> <span class="data-number${r.change.delta < 0 ? ' is-down' : ' is-up'}">${esc(peopleText(r.change.delta))}</span></span>`;
+  if (!province) {
+    const falls = largestChanges(trend.provinces, {falls: true});
+    const whole = `<span class="nowrap">ทั้งประเทศ</span> <strong class="data-number${dir(t)}">${esc(signed(t))}</strong>`;
+    if (!trend.shrinking || !falls.length) {
+      return `<section class="aha chg-aha" aria-label="ข้อค้นพบ"><p class="eyebrow">ข้อค้นพบ</p>
+        <h2><span class="aha-number data-number${dir(t)}">${esc(signed(t))}</span><span class="aha-headline">นักศึกษาในหน่วยเดียวกันทั้งประเทศ</span></h2>
+        <p class="aha-copy">${nw(`ไม่มีจังหวัดที่ลดลง จาก ${num(trend.measured || 0)} จังหวัดที่เทียบได้`)}</p></section>`;
+    }
+    return `<section class="aha chg-aha" aria-label="ข้อค้นพบ"><p class="eyebrow">ข้อค้นพบ</p>
+      <h2><span class="aha-number data-number">${num(trend.shrinking)}</span><span class="aha-headline">จังหวัดที่นักศึกษาในหน่วยเดียวกันลดลง</span></h2>
+      <p class="aha-copy">${nw(`จาก ${num(trend.measured)} จังหวัดที่เทียบได้`)} · ${whole}</p>
+      <p class="aha-copy chg-aha-list"><span class="chg-aha-label">ลดลงมากที่สุด</span> ${falls.map(r => item(r, 'select-province')).join(' · ')}</p>
+      <div class="aha-actions"><button type="button" data-action="open-charts" class="btn quiet">เปรียบเทียบจังหวัด</button></div></section>`;
+  }
+  const movers = largestChanges(trend.universities);
+  return `<section class="aha chg-aha" aria-label="ข้อค้นพบ"><p class="eyebrow">ข้อค้นพบ</p>
+    <h2><span class="aha-number data-number${dir(t)}">${esc(signed(t))}</span><span class="aha-headline">นักศึกษาในหน่วยเดียวกันใน${esc(provinceName(province))}</span></h2>
+    <p class="aha-copy">${nw(`${num(t.prev)} → ${num(t.cur)} คนในหน่วยเดียวกัน`)}${t.state === 'measured' ? ` · ${nw(esc(peopleText(t.delta)))}` : ''}</p>
+    ${movers.length ? `<p class="aha-copy chg-aha-list"><span class="chg-aha-label">เปลี่ยนมากที่สุด</span> ${movers.map(r => item(r, 'select-uni')).join(' · ')}</p>` : ''}
+    <div class="aha-actions"><button type="button" data-action="open-charts" class="btn quiet" data-value="unis">เปรียบเทียบมหาวิทยาลัย</button></div></section>`;
+}
+
 /* ---------- Overview ---------- */
 
 /** Provinces ranked by the measure (the national overview), in the map's ramp colour. */
@@ -237,6 +273,65 @@ function stationBlock(list) {
  * The overview of Thailand or of the province of the จังหวัด filter. focusMode: 'auto' (the Aha's provinces carry the
  * focus stroke) · 'none' (every province alike).
  */
+/* ---------- enrolment change (js/trend.js) — the same academic units, semester 2 of 2567 and of 2568 ---------- */
+
+/** The biggest increases and the biggest decreases when a list is long, with the count of the rows between them. */
+function edges(rows, n, noun) {
+  if (rows.length <= 2 * n) return {rows, hidden: 0, gap: {}};
+  const hidden = rows.length - 2 * n;
+  return {rows: [...rows.slice(0, n), ...rows.slice(-n)], hidden, gap: {gapAfter: n - 1, gapText: `อีก ${num(hidden)} ${noun}`}};
+}
+const TREND_HINT = 'ภาค 2 · ปี 2567 → 2568';
+
+/** Overview: the change in this scope, by institution type, then the provinces (Thailand) or the universities (a province). */
+function trendOverviewSection(trend, {province = '', onMap = false} = {}) {
+  if (!trend || trend.total.state === 'no_data') return '';
+  // onMap: the change view, whose Aha already counts the falling provinces and whose map already shows them all
+  const shrink = !province && trend.measured && !onMap
+    ? `<p class="fact-line">${pic('province', 'fact-icon')}ลดลง ${num(trend.shrinking)} จาก ${num(trend.measured)} จังหวัดที่เทียบได้</p>` : '';
+  const types = trend.byType.length > 1
+    ? `<div class="section-heading chg-sub">${heading('segment', 'ตามประเภทสถาบัน')}</div>${changeBarsHTML(trend.byType, {ariaLabel: 'การเปลี่ยนแปลงของนักศึกษาตามประเภทสถาบัน'})}` : '';
+  let places = '';
+  const measured = rows => rows.filter(r => r.change.state === 'measured');
+  if (!province && measured(trend.provinces || []).length) {
+    // the biggest moves among provinces with a measured change; a small base stays on the map in its own state
+    const e = edges(measured(trend.provinces), 5, 'จังหวัด');
+    places = `<div class="section-heading chg-sub">${heading('province', 'จังหวัด')}<span class="hint">${num(trend.measured)} จังหวัดที่เทียบได้</span></div>
+      ${changeBarsHTML(e.rows, {action: 'select-province', ariaLabel: 'จังหวัดที่นักศึกษาเพิ่มและลดมากที่สุด', ...e.gap})}
+      ${onMap ? '' : '<p class="fee-more"><button type="button" class="link-button" data-action="set-metric" data-value="change">ดูทุกจังหวัดบนแผนที่</button></p>'}`;
+  } else if (province && trend.universities?.length) {
+    const e = edges(trend.universities, 7, 'มหาวิทยาลัย');
+    places = `<div class="section-heading chg-sub">${heading('school', 'แต่ละมหาวิทยาลัยในจังหวัดนี้')}<span class="hint">${num(trend.universities.length)} มหาวิทยาลัยที่เทียบได้</span></div>
+      ${changeBarsHTML(e.rows, {action: 'select-uni', ariaLabel: 'การเปลี่ยนแปลงของนักศึกษาแต่ละมหาวิทยาลัยในจังหวัดนี้', ...e.gap})}`;
+  }
+  return `<section class="panel-section chg-section"><div class="section-heading">${heading('history', 'แนวโน้มนักศึกษา')}<span class="hint">${esc(TREND_HINT)}</span></div>
+    ${changeHeadlineHTML(trend.total, {coverage: trend.coverage})}${shrink}${types}${places}</section>`;
+}
+
+/** University or unit: its change, then its campuses (several units) and its faculties, biggest moves first and last. */
+function trendProfileSection(trend, {units = true} = {}) {
+  if (!trend || trend.total.state === 'no_data') return '';
+  const u = units && trend.units?.length > 1
+    ? `<div class="section-heading chg-sub">${heading('school', 'แต่ละหน่วยรายงาน')}</div>${changeBarsHTML(trend.units, {action: 'select-unit', ariaLabel: 'การเปลี่ยนแปลงของนักศึกษาแต่ละหน่วยรายงาน'})}` : '';
+  const measuredFaculties = (trend.faculties || []).filter(r => r.change.state === 'measured');
+  const e = edges(measuredFaculties, 6, 'คณะ');
+  const f = e.rows.length
+    ? `<div class="section-heading chg-sub">${heading('classroom', 'แต่ละคณะ')}<span class="hint">${num(measuredFaculties.length)} คณะที่เทียบได้</span></div>
+      ${changeBarsHTML(e.rows, {ariaLabel: 'การเปลี่ยนแปลงของนักศึกษาแต่ละคณะ', ...e.gap})}` : '';
+  return `<section class="panel-section chg-section"><div class="section-heading">${heading('history', 'แนวโน้มนักศึกษา')}<span class="hint">${esc(TREND_HINT)}</span></div>
+    ${changeHeadlineHTML(trend.total, {coverage: trend.coverage})}${u}${f}</section>`;
+}
+
+/** Campus: the change of the reporting unit it is linked to, and the way through to that unit's faculties. */
+function trendSiteSection(unit) {
+  if (!unit || !(unit.prev > 0)) return '';
+  const c = {prev: unit.prev, cur: unit.cur, delta: unit.cur - unit.prev, pct: ((unit.cur - unit.prev) / unit.prev) * 100,
+    state: unit.prev < 1000 ? 'small_base' : 'measured'};
+  return `<section class="panel-section chg-section"><div class="section-heading">${heading('history', 'แนวโน้มนักศึกษาของหน่วยนี้')}<span class="hint">${esc(TREND_HINT)}</span></div>
+    ${changeHeadlineHTML(c, {coverage: unit.students > 0 ? unit.cur / unit.students : null})}
+    <p class="fee-more"><button type="button" class="link-button" data-action="select-unit" data-id="${esc(unit.id)}">ดูการเปลี่ยนแปลงรายคณะ</button></p></section>`;
+}
+
 /* ---------- published tuition (42_TUITION_TIERS, js/tuition.js) ---------- */
 
 /** The universe every tuition figure is read against: how many institutions have one, of how many in the file. */
@@ -304,7 +399,10 @@ function tuitionCompareHTML(universities, ctx) {
 
 export function renderOverview({insight, overview, focusMode = 'auto', fillOf = () => '', ctx = {}}) {
   const unit = ctx.unit, s = overview.summary, province = overview.province;
-  const aha = ahaBlock({insight, summary: s, focusMode, unit, province});
+  // The change view: the Aha, the ranking and the charts read the change (js/trend.js); the students' ranking, types
+  // and levels stay in the students' views, where the map reads them.
+  const change = unit?.mode === 'change' && s.count > 0;
+  const aha = change ? changeAhaBlock(overview.trend, {province}) : ahaBlock({insight, summary: s, focusMode, unit, province});
   const share = province && insight.nationalTotal ? metricTile(pct(insight.total, insight.nationalTotal), 'ของประเทศ', 'compare', `${num(insight.total)} จาก ${num(insight.nationalTotal)} ${unit.one}`) : '';
   const metrics = `<section class="metrics" aria-label="ตัวเลขรวมของข้อมูลที่เลือก">
     ${metricTile(s.students, 'นักศึกษา', 'students', `นักศึกษาตามแฟ้ม อว. ${ctx.meta?.period?.label || ''}`)}
@@ -327,7 +425,13 @@ export function renderOverview({insight, overview, focusMode = 'auto', fillOf = 
   const place = province ? provinceName(province) : 'ประเทศไทย';
   const fees = province ? tuitionCompareHTML(overview.universities, ctx)
     : ctx.tuition?.withBand ? `<p class="fact-line">${pic('fee', 'fact-icon')}${tuitionScope(ctx)}</p>` : '';
-  return `${aha}${metrics}${rank}${siteFacts(overview.sites, province)}${fees}${ranking}${types}${levels}${sitesHere}${stationBlock(overview.stations)}
+  const trend = trendOverviewSection(overview.trend, {province, onMap: change});
+  if (change) {
+    return `${aha}${trend}${metrics}${siteFacts(overview.sites, province)}${fees}${sitesHere}${stationBlock(overview.stations)}
+    ${actionBar({kind: 'overview', province: province ? place : ''})}
+    ${provenance(ctx, `${place} · จังหวัดตามหน่วยรายงาน`, {roster: overview.sites.count > 0, rail: overview.stations?.length > 0})}`;
+  }
+  return `${aha}${metrics}${rank}${trend}${siteFacts(overview.sites, province)}${fees}${ranking}${types}${levels}${sitesHere}${stationBlock(overview.stations)}
     ${actionBar({kind: 'overview', province: province ? place : ''})}
     ${provenance(ctx, `${place} · จังหวัดตามหน่วยรายงาน`, {roster: overview.sites.count > 0, rail: overview.stations?.length > 0})}`;
 }
@@ -466,6 +570,7 @@ export function renderSite(d, ctx = {}) {
     </section>
     ${facultySection(d)}
     ${tuitionSiteSection(u, ctx)}
+    ${trendSiteSection(d.unit || d.site?.unit || null)}
     ${unlocatedSection(d)}
     ${offeringSection(d)}
     ${qualitySection(d.quality)}
@@ -496,6 +601,7 @@ export function renderUniversity(p, ctx = {}) {
     </section>
     ${s.students ? `<section class="panel-section"><div class="section-heading">${heading('level', 'ระดับ')}<span class="hint">คน</span></div>${levelBars({ba: s.ba, ma: s.ma, phd: s.phd, other: s.other, total: s.students})}</section>` : ''}
     ${tuitionSection(u.id, ctx)}
+    ${trendProfileSection(p.trend)}
     ${units}${sites}
     ${p.quality === null && u.qualityObs ? '<p class="hint">กำลังโหลดการรับรองคุณภาพ</p>' : qualitySection(p.quality)}
     ${provenance(ctx, `${u.name} · ทุกหน่วยรายงาน`, {students: true, roster: p.sites.some(x => x.roster.length), official: Boolean(p.fees?.observations || p.quality?.length), osm: p.sites.some(x => x.extent >= 0)})}`;
@@ -523,6 +629,7 @@ export function renderUnit(p, ctx = {}) {
       <div class="fact-chips"><button type="button" class="fact-chip" data-action="select-province" data-id="${esc(u.province)}" title="จังหวัดที่แฟ้ม อว. ระบุให้หน่วยรายงานนี้">${pic('province')}${esc(provinceName(u.province))}</button></div>
       ${actionBar({kind: 'unit', unit: u})}
     </section>
+    ${trendProfileSection(p.trend, {units: false})}
     <section class="panel-section"><div class="section-heading">${heading('level', 'ระดับ')}<span class="hint">คน</span></div>${levelBars(p.levels)}</section>
     ${faculties.length ? `<section class="panel-section"><div class="section-heading">${heading('classroom', 'คณะ')}<span class="hint">คน</span></div><ul class="mix-list faculty-bars">${facultyRows}</ul>${faculties.length > shown.length ? `<p class="hint">อีก ${num(faculties.length - shown.length)} คณะ</p>` : ''}</section>` : ''}
     ${site}

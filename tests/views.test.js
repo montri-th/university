@@ -150,12 +150,12 @@ test('breadcrumb follows production: ประเทศไทย › จัง�
 
 test('institution types bind to LDS series by stable id with the series shape cue; no star (it would read as a rating)', () => {
   const {data} = views();
-  assert.equal(data.types.length, 8);
+  assert.equal(data.types.length, 9, 'eight groups of the MHESI file and the research team’s foreign or international group');
   for (const t of data.types) {
     assert.equal(t.series, GROUP_SERIES[t.id], t.id);
     assert.notEqual(CUES[t.series - 1], 'star', t.id);
   }
-  assert.equal(new Set(data.types.map(t => t.series)).size, 8, 'one series per type');
+  assert.equal(new Set(data.types.map(t => t.series)).size, 9, 'one series per type');
 });
 
 test('lists: sites by their unit’s students, then faculties, then name — deterministic', () => {

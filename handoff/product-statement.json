@@ -3,8 +3,8 @@
   "schemaVersion": "1.5.0",
   "documentType": "product-statement",
   "productId": "citymeter-university",
-  "productVersion": "0.1.13",
-  "updatedOn": "2026-11-12",
+  "productVersion": "0.1.14",
+  "updatedOn": "2026-12-03",
   "dataset_id": "research.TH.university",
   "datasetGroup": "Living",
   "productionDatasetCode": null,
@@ -122,13 +122,15 @@
   "known_limitations": [
     "students are counted in the province of the reporting unit; a campus shows its linked unit’s figure, never people on the campus",
     "the two open-admission universities report every student in their unit’s province",
-    "190 reviewed campus areas, not a census; 2 without a point",
+    "421 reviewed campus areas, not a census; 18 without a point",
     "the roster of points is B.E. 2566 (2023)",
     "fees for 14 pilot areas only; a programme in an announcement is not proof of admission now",
     "extents are approximate OpenStreetMap areas, not legal boundaries",
     "no English names for universities, units, campuses or faculties in the master",
     "reuse terms of the logos are not established in the source",
-    "research follow-ups in DATA_METHOD.md §12 (3 site/unit province conflicts, 14 roster points in another province)"
+    "research follow-ups in DATA_METHOD.md §12 (3 site/unit province conflicts, 14 roster points in another province)",
+    "the enrolment change compares only academic units reporting in semester 2 of both 2567 and 2568 (92% of today's students); a unit that changed its reporting name moves neither side",
+    "published tuition covers 37 of 173 institutions, bachelor's regular track charged to a Thai student; admission plans are held by the research team and not published"
   ],
   "claimBoundary": {
     "canSay": [
@@ -167,6 +169,11 @@
       "hypothesis": "H4 fee lines in words are read without summing or comparing",
       "test": "questions on a pilot campus view",
       "criterion": "no reader sums lines into the cost of a degree"
+    },
+    {
+      "hypothesis": "H6 the change in the same units turns a shortlist from “a large market” into “a market that is not shrinking”",
+      "test": "5 development teams shortlist 3 Bangkok universities before and after opening the change view",
+      "criterion": "at least 3 of 5 teams change the list after seeing the trend; nobody reads a fall as a forecast or a small base's percentage"
     }
   ]
 }

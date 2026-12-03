@@ -7,6 +7,7 @@
  * people on a campus or in a building. Distances are straight lines between reference points.
  */
 import {summarize, typeMixOf, siteTypeMixOf, provinceTotals, universitiesOf, unitValue, distanceM, hasPoint, siteOrder, unitOrder} from './model.js';
+import {buildTrend, sumChange, changeOf, facultyTrend} from './trend.js';
 
 const COLLATOR = new Intl.Collator('th');
 /** A station's radius: the sites whose reference point lies within it (straight line). */
@@ -48,6 +49,9 @@ export function buildOverview(units, sites, {province = '', types = [], metric =
       byType: siteTypeMixOf(sites, types)},
     stations: stationsOf(sites, stations),
   };
+  // the change of students in the same academic units, 2567/2 → 2568/2 (js/trend.js), under the same filters
+  overview.trend = buildTrend(units, {province, types, nameOf,
+    universities: province ? universitiesOf(units.filter(u => u.province === province), 'students') : []});
   if (!province) {
     overview.provinces = rankProvinces(units, {metric, nameOf});
   } else {
@@ -125,13 +129,20 @@ export function buildUniversityProfile(uni, {campus = null, metric = 'students'}
   const units = [...uni.units].sort(unitOrder);
   const provinces = [...new Set(units.map(u => u.province))];
   const summary = summarize(units);
-  return {uni, units, sites: [...uni.sites].sort(siteOrder), provinces, summary, metric,
+  const total = sumChange(units);
+  const many = units.length > 1;
+  const trend = {total, coverage: summary.students > 0 ? total.cur / summary.students : null,
+    units: many ? units.map(u => ({id: u.id, label: u.name, change: changeOf(u.prev, u.cur)})).filter(r => r.change.state !== 'no_data') : [],
+    faculties: facultyTrend(units.flatMap(u => u.faculties.map(f => ({...f, unitName: u.name}))), {unitLabel: many ? f => f.unitName : null})};
+  return {uni, units, sites: [...uni.sites].sort(siteOrder), provinces, summary, metric, trend,
     quality: campus ? campus.quality.get(uni.index) || [] : null, fees: uni.fees, campusLoaded: Boolean(campus)};
 }
 
 export function buildUnitProfile(unit) {
   const faculties = [...unit.faculties].sort((a, b) => b.students - a.students || COLLATOR.compare(a.name, b.name));
+  const total = changeOf(unit.prev, unit.cur);
   return {unit, uni: unit.uni, site: unit.site, faculties,
+    trend: {total, coverage: unit.students > 0 ? unit.cur / unit.students : null, faculties: facultyTrend(unit.faculties)},
     levels: {ba: unit.ba, ma: unit.ma, phd: unit.phd, other: unit.other, total: unit.students},
     others: unit.uni.units.filter(u => u !== unit)};
 }

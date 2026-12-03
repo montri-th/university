@@ -97,6 +97,10 @@ test('data/tuition.json: one grain, positional figures in order, every held amou
   assert.equal(raw.meta.counts.unitCheck, [...t.byUni.values()].reduce((n, r) => n + r.uc, 0), 'held amounts are counted');
   const big = [...t.byUni.values()].filter(r => r.q && r.q[4] >= raw.meta.unitCheckMin);
   for (const r of big) assert.equal(r.uc, 0, 'an amount above the review threshold is published only once its notice confirms it');
+  // the readings that keep one grain are counted, so a reader of the build can see what each one left out
+  // (scripts/build-tuition.py: a part of the fee beside the whole, a fee charged to a foreign student)
+  assert.ok(Number.isInteger(raw.meta.counts.partRowsLeftOut) && Number.isInteger(raw.meta.counts.foreignRowsLeftOut));
+  assert.ok(raw.meta.counts.confirmedHigh >= 0 && /^[0-9a-f]{64}$/.test(raw.meta.tabSha256), 'built from a checked export');
 });
 
 test('every institution with a figure is one in the student file, and its faculties are the notice’s own names', () => {

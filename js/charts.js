@@ -8,8 +8,11 @@
  *  - unis: the universities of the selection ranked by the measure (a university with units in several provinces sums
  *    the units of the selection), bars in the type's series colour
  * Province marks emit {type:'province', id}; type marks {type:'type', id}; university marks {type:'uni', id}.
+ * Under the change measure (js/trend.js) every view reads the change of students in the same units: diverging bars on
+ * one zero line in the `delta` samples the map uses, the comparable rows only (a small base in people, never a 0 %).
  */
 import {buildMetricRamp, classify} from './scales.js';
+import {buildTrend, changeOf, changeBarsHTML, byChange} from './trend.js';
 import {cueMarkup} from './cues.js';
 import {provinceByCode, provinceTotals, typeMixOf, universitiesOf} from './model.js';
 
@@ -20,6 +23,30 @@ const COLLATOR = new Intl.Collator('th');
 
 function empty(element, message) {
   element.innerHTML = `<div class="chart-empty"><p>${esc(message)}</p></div>`;
+}
+
+/** The change measure: one strip of diverging bars per view, ordered from the biggest increase to the biggest decrease. */
+function changeChart(element, {view, units, allUnits, types, province}, onSelect) {
+  const where = province ? ` · ${provinceByCode(province)?.th || ''}` : '';
+  let rows, caption, type;
+  if (view === 'types') {
+    rows = buildTrend(units, {types}).byType;
+    caption = `การเปลี่ยนแปลงของนักศึกษาในหน่วยเดียวกันต่อประเภทสถาบัน${where}`;
+    type = 'type';
+  } else if (view === 'unis') {
+    rows = universitiesOf(units, 'students').map(u => ({id: u.id, label: u.name, change: changeOf(u.prev, u.cur)}))
+      .filter(r => r.change.state !== 'no_data').sort(byChange);
+    caption = `การเปลี่ยนแปลงของนักศึกษาในหน่วยเดียวกันต่อมหาวิทยาลัย${where} · ${num(rows.length)} แห่งที่เทียบได้`;
+    type = 'uni';
+  } else {
+    rows = buildTrend(allUnits, {nameOf: c => provinceByCode(c)?.th || c}).provinces;
+    caption = `การเปลี่ยนแปลงของนักศึกษาในหน่วยเดียวกันต่อจังหวัด · ${num(rows.length)} จังหวัดที่เทียบได้ · สีเดียวกับแผนที่`;
+    type = 'province';
+  }
+  if (!rows.length) { empty(element, 'ไม่มีหน่วยที่รายงานทั้งสองภาค'); return () => { element.innerHTML = ''; }; }
+  element.innerHTML = `<p class="chart-caption">${esc(caption)}</p>${changeBarsHTML(rows, {action: `chart-${type}`, ariaLabel: caption})}`;
+  element.querySelectorAll('[data-action][data-id]').forEach(b => b.addEventListener('click', () => onSelect({type, id: b.dataset.id})));
+  return () => { element.innerHTML = ''; };
 }
 
 const otherOf = (x, unit) => (unit.id === 'units' ? `${num(x.students)} คน` : `${num(x.count)} หน่วยรายงาน`);
@@ -47,6 +74,7 @@ function bars(element, items, {unit, caption, attr, label, sub, fill, selected =
 export function renderInsightChart({elementId, view = 'provinces', units = [], allUnits = units, types = [], unit, metric = 'students', province = '', selectedUni = ''} = {}, onSelect = () => {}) {
   const element = document.getElementById(elementId);
   if (!element) return () => {};
+  if (metric === 'change') return changeChart(element, {view, units, allUnits, types, province}, onSelect);
   if (view === 'types') {
     const list = typeMixOf(units, types, metric).sort((a, b) => b.value - a.value || a.index - b.index);
     bars(element, list, {unit, attr: 'type', caption: `${unit.subject}ต่อประเภทสถาบัน${province ? ` · ${provinceByCode(province)?.th || ''}` : ''}`, label: t => t.th, sub: t => otherOf(t, unit), fill: () => ''});

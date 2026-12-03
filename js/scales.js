@@ -11,6 +11,8 @@
  *                 per-person ratio is drawn, and never an enrolment rate or a market size.
  *   `count`     — Landometer-Design-System-v0.9.7.md machine.analyticalScales (SHA-256 d3085cbc…96): reporting
  *                 units per province (“หน่วย”), a total with no denominator.
+ *   `delta`     — same file, same release: “การเปลี่ยนแปลง”, diverging around zero change — the students of the same
+ *                 academic unit between semester 2 of 2567 and of 2568 (js/trend.js).
  *   `price`     — same file, same release: “ราคา”, a value under one unit and one period. Tuition per semester as
  *                 the universities' own notices state it (บาท/ภาค, tab 42_TUITION_TIERS), on the thresholds the
  *                 research team published with it. Never a mean, never a quality or an income.
@@ -77,6 +79,30 @@ export const PRICE_SCALE = freeze({
   themePolicy: 'identical-light-values-on-both-themes',
   classificationMethod: 'consumer supplied with exact thresholds and unit',
   outlierPolicy: 'explicit; never silently clamp',
+});
+
+/**
+ * LDS 0.9.7 `delta` (การเปลี่ยนแปลง — “ค่าลดลงและเพิ่มขึ้นจากฐานเดียวกัน”, use: decrease ↔ increase vs previous period;
+ * light record, the dark record carries the same LUT — themePolicy). The change of students in the same academic unit
+ * between the same semester of two years (js/trend.js). Diverging around its pivot: zero change from the named
+ * reference period, at sample 20. The family’s own note is the reading — a decrease or an increase is not
+ * automatically bad or good — and it asks for non-colour support under red–green deficiencies: every change on screen
+ * carries its sign, an arrow and the direction of its bar, never colour alone.
+ */
+export const DELTA_SCALE = freeze({
+  scaleId: 'delta', kind: 'diverging', labelTh: 'การเปลี่ยนแปลง (นักศึกษาในหน่วยเดียวกัน)',
+  anchors: freeze(['#CF5420', '#F1F3EC', '#3C9278']),
+  lut: freeze(['#CF5420', '#D25D2E', '#D5663A', '#D76E46', '#DA7750', '#DC7F5A', '#DE8764', '#E18F6E', '#E39778', '#E49E82',
+    '#E6A68B', '#E8AE95', '#E9B69E', '#EBBDA8', '#ECC5B2', '#EDCDBB', '#EED4C5', '#EFDCCF', '#F0E4D8', '#F1EBE2',
+    '#F1F3EC', '#E8EEE6', '#E0E9E0', '#D7E4DA', '#CEDFD4', '#C6DACE', '#BDD6C8', '#B4D1C2', '#ACCCBC', '#A3C7B6',
+    '#9AC2B0', '#92BDAA', '#89B8A5', '#80B49F', '#77AF99', '#6EAA94', '#65A58E', '#5BA088', '#519C83', '#47977D',
+    '#3C9278']),
+  noData: '#D5DAD6', zeroOutline: '#7D877F',
+  scaleVersion: '07258fd1462e261aa1c2828f8ac084d4f19bc28c5c99acd3dcadc9dfbe7021fb',
+  themePolicy: 'identical-light-values-on-both-themes',
+  classificationMethod: 'consumer supplied with exact thresholds and unit',
+  outlierPolicy: 'explicit; never silently clamp',
+  pivot: freeze({index: 20, value: 0, meaning: 'Zero change from the named reference period or baseline.'}),
 });
 
 /** The family of a measure: students → li.supply, reporting units → count. */
@@ -228,7 +254,7 @@ export function rampLegendHTML(model, {zero = false, zeroTitle = ''} = {}) {
   const cells = model.lut.map((c, i) => `<i style="background:${c}" data-step="${i}"></i>`).join('');
   const edge = i => (i <= 2 ? ' is-start' : i >= model.steps - 3 ? ' is-end' : '');
   const ticks = model.ticks.map(t => `<span class="ramp-tick${edge(t.index)}" style="left:${(((t.index + 0.5) / model.steps) * 100).toFixed(2)}%">${escHTML(t.label)}</span>`).join('');
-  const name = `${model.steps} ระดับสีตามลำดับค่า ต่ำสุด ${fmt(model.min)} สูงสุด ${fmt(model.max)} ${model.unit}`;
+  const name = model.ariaLabel || `${model.steps} ระดับสีตามลำดับค่า ต่ำสุด ${fmt(model.min)} สูงสุด ${fmt(model.max)} ${model.unit}`;
   const zeroSwatch = zero ? `<span class="legend-step ramp-zero"${zeroTitle ? ` title="${escHTML(zeroTitle)}"` : ''}><i class="legend-zero" style="background:${model.zero.fill}" aria-hidden="true"></i>0</span>` : '';
   return `<span class="legend-ramp" role="img" aria-label="${escHTML(name)}"><span class="ramp-bar" aria-hidden="true">${cells}</span><span class="ramp-ticks" aria-hidden="true">${ticks}</span></span>${zeroSwatch}`;
 }

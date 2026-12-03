@@ -10,14 +10,16 @@
  * Mapping (presentation only, fixed by id, not a ranking): autonomous public universities the circle (1), Rajabhat
  * universities the square (2), private universities the triangle (3), the two open-admission universities the diamond
  * (4), Rajamangala universities the cross (5), selective public universities the hexagon (7), institutions outside
- * MHESI the grey-teal dash (9), private institutes and colleges the plus (10). The star (series 6) is not used: it would
- * read as a rating, which this product never shows. Ring (8) stays free.
+ * MHESI the grey-teal dash (9), private institutes and colleges the plus (10), and the two institutions the MHESI file
+ * does not categorise — a foreign university operating in Thailand and an international postgraduate institute, typed
+ * from the research team's coverage tab — the ring (8). The star (series 6) is not used: it would read as a rating,
+ * which this product never shows.
  */
 export const CUES = Object.freeze(['circle', 'square', 'triangle', 'diamond', 'cross', 'star', 'hexagon', 'ring', 'dash', 'plus']);
 
 /** type id → series number (1–10). */
 export const GROUP_SERIES = Object.freeze({
-  autonomous: 1, rajabhat: 2, private: 3, open: 4, rmut: 5, public: 7, private_other: 10, outside: 9,
+  autonomous: 1, rajabhat: 2, private: 3, open: 4, rmut: 5, public: 7, private_other: 10, outside: 9, foreign: 8,
 });
 export const seriesOf = groupId => GROUP_SERIES[groupId] || 9;
 export const cueOf = series => CUES[(series || 9) - 1];
