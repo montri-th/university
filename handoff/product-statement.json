@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "product-statement",
   "productId": "citymeter-university",
-  "productVersion": "0.1.16",
+  "productVersion": "0.1.17",
   "updatedOn": "2026-12-03",
   "dataset_id": "research.TH.university",
   "datasetGroup": "Living",
@@ -128,9 +128,9 @@
     "extents are approximate OpenStreetMap areas, not legal boundaries",
     "no English names for universities, units, campuses or faculties in the master",
     "reuse terms of the logos are not established in the source",
-    "research follow-ups in DATA_METHOD.md §12 (3 site/unit province conflicts, 14 roster points in another province)",
-    "the enrolment change compares only academic units reporting in semester 2 of both 2567 and 2568 (92% of today's students); a unit that changed its reporting name moves neither side",
-    "published tuition covers 37 of 173 institutions, bachelor's regular track charged to a Thai student; admission plans are held by the research team and not published"
+    "research follow-ups in DATA_METHOD.md §12 (2 site/unit province conflicts kept as the file reports them, 9 roster points in another province)",
+    "the enrolment change compares academic units reporting in semester 2 of both 2567 and 2568, and since 0.1.17 a unit the research team confirmed another continues (46_UNIT_CONTINUITY; 93% of today's students); a unit that changed its reporting name without a confirmed pair, or that split, moves neither side",
+    "published tuition covers 37 of 173 institutions, bachelor's regular track charged to a Thai student; admission seats (TCAS 2569 round 3, 47_TCAS69_ROUND3) are held until each shared seat pool can be counted once"
   ],
   "claimBoundary": {
     "canSay": [

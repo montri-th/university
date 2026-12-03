@@ -120,11 +120,21 @@
   "siteFacultiesOutsideLinkedUnit": 249,
   "universitiesNotShown": 24,
   "trend": {
-   "academicUnits": 1478,
-   "prev": 1601681,
-   "cur": 1636230,
-   "fromOnlyStudents": 129460,
-   "toOnlyStudents": 150523
+   "academicUnits": 1518,
+   "prev": 1625648,
+   "cur": 1660773,
+   "fromOnlyStudents": 105493,
+   "toOnlyStudents": 125980,
+   "continuity": {
+    "tab": "46_UNIT_CONTINUITY",
+    "pairs": 40,
+    "academicUnits": 40,
+    "prev": 23967,
+    "cur": 24543,
+    "groupsWaiting": {
+     "review": 29
+    }
+   }
   }
  },
  "counts": {
@@ -198,7 +208,7 @@
   "31_DEMO_UNIT_SITES FACSITE-W2REG-1d69bf5e166e24f6: no campus site in the source; not shown"
  ],
  "builtFrom": {
-  "export": "672bf7bd40aa20f629ac64c2bb4762015199cb8784847aa288adfd7d0af58d1a",
+  "export": "755a31021f9a63017cbcb23e7c310bd570b43bb05e32d39893ff7057d82e8483",
   "tabs": {
    "00_README": "5e79944d3e22a1a6",
    "01_UNIVERSITIES": "cd295bee69b9e0b4",
@@ -222,6 +232,7 @@
    "39_FACULTY_SPATIAL_STATUS": "d914a362b1154288",
    "40_UNIVERSITY_COVERAGE": "2a97ad3de1b8594b",
    "19_UNIT_PERIOD_STATS": "aa899b10547008a9",
+   "46_UNIT_CONTINUITY": "add2f45d43ce42f4",
    "LOGO_LIBRARY": "9492ea776be89207",
    "RETAIL_VENUE_LINKS": "0ffa8ba28aa9de72"
   }

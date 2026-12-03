@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "implementation-plan",
   "productId": "citymeter-university",
-  "productVersion": "0.1.16",
+  "productVersion": "0.1.17",
   "updatedOn": "2026-12-03",
   "architecture": {
     "runtime": "static site (GitHub Pages), ES modules with an import map, no build step; Node ≥ 20 for tests, Python 3 for data builds",
@@ -428,12 +428,12 @@
     },
     {
       "id": "B7",
-      "item": "Admission capacity per programme and round: the owner approved on 2026-12-03 a new tab for TCAS 2569 round 3 from the CUPT table (year, round, institution, campus, programme, project and joint codes, notice date per row); 99_ADMISSION_PLAN stays on HOLD",
+      "item": "Admission seats per programme: 47_TCAS69_ROUND3 (TCAS 2569 round 3, 4,821 rows) is in the sheet; rows sharing one seat pool repeat its seats, so the owner approved on 2026-12-03 a seat_pool_id column — publish seats per faculty and per university once every pool is counted once; a province figure needs each row's reporting unit (institution_context_id), not the campus name; 99_ADMISSION_PLAN stays on HOLD",
       "evidence": "research team status of the round-3 tab and of 99_ADMISSION_PLAN"
     },
     {
       "id": "B8",
-      "item": "A continuity crosswalk for academic units reporting in one of semester 2/2567 and 2/2568 only (129,460 and 150,523 students): approved by the owner on 2026-12-03 as a new tab of unit pairs with evidence; only confirmed pairs are ever linked, a split or a move waits",
+      "item": "Continuity of academic units (46_UNIT_CONTINUITY): 40 confirmed pairs read since 0.1.17 (coverage 92% → 93%); the research team confirmed 70 pairs in 63 groups in its second pass — read them with the next export, and teach the build to read a confirmed split at the reporting-unit level",
       "evidence": "meta.trend.fromOnlyStudents, toOnlyStudents"
     },
     {

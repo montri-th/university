@@ -102,6 +102,15 @@ test('data: every unit’s two semesters are the sums of its matched faculties, 
   assert.equal(cur, t.cur);
   assert.ok(matchedUnits > 200, `${matchedUnits} reporting units have a comparison`);
   assert.ok(t.cur / raw.meta.counts.students > 0.85, 'the comparison covers most of today’s students');
+  // a faculty under a new academic unit is compared with the one it continues only through a pair the research
+  // team confirmed (46_UNIT_CONTINUITY): counted apart, inside the totals, never more than a part of them
+  const c = t.continuity;
+  assert.equal(c.tab, '46_UNIT_CONTINUITY');
+  assert.ok(c.pairs >= c.academicUnits && c.academicUnits >= 0);
+  assert.ok(c.prev <= t.prev && c.cur <= t.cur);
+  assert.ok(Object.values(c.groupsWaiting).every(n => Number.isInteger(n) && n > 0), 'groups still waiting are counted');
+  const faculties = data.units.reduce((n, u) => n + u.faculties.filter(f => f.prev > 0).length, 0);
+  assert.equal(faculties, t.academicUnits, 'every compared faculty is one academic unit, matched or continued');
 });
 
 test('map: provinces coloured by change — measured from the ramp, small base and no data as their own states', () => {

@@ -42,7 +42,9 @@ sheet / Drive URLs, staff tables, 07_FEES rows outside the pilot fee links, admi
 ENROLMENT CHANGE (DATA_METHOD.md §2a) = the students of the same academic unit (19_UNIT_PERIOD_STATS) in semester 2 of
 2567 and of 2568, kept per faculty (the unit's faculty list) and summed per unit over the faculties that report in both
 semesters only (`prev`, `cur`); the 2568/2 figure of every faculty must equal its 02_ACADEMIC_UNITS figure, or the build
-stops.
+stops. A faculty that reports under a new academic unit in 2568/2 is compared with the unit it continues when the
+research team confirmed the pair (46_UNIT_CONTINUITY, 0.1.17): a group of pairs is read only when every pair in it is
+confirmed and it ends in one academic unit of 2568/2; a split waits.
 """
 import argparse, collections, csv, datetime, hashlib, json, math, os, re, shutil, sys, unicodedata
 
@@ -54,7 +56,7 @@ TABS = ['00_README', '01_UNIVERSITIES', '02_ACADEMIC_UNITS', '03_CAMPUS_ROSTER',
         '16_ENROLMENT', '20_INSTITUTION_CONTEXTS', '26_FEE_COVERAGE', '28_DEMO_READINESS', '29_DEMO_SITES',
         '30_DEMO_GEOMETRY', '31_DEMO_UNIT_SITES', '32_DEMO_OFFERINGS', '33_DEMO_FEE_LINKS', '34_DEMO_ENROLMENT',
         '36_DEMO_FEE_CALCS', '37_NATIONAL_SPATIAL_STATUS', '38_CAMPUS_SPATIAL_STATUS', '39_FACULTY_SPATIAL_STATUS',
-        '40_UNIVERSITY_COVERAGE', '19_UNIT_PERIOD_STATS', 'LOGO_LIBRARY', 'RETAIL_VENUE_LINKS']
+        '40_UNIVERSITY_COVERAGE', '19_UNIT_PERIOD_STATS', '46_UNIT_CONTINUITY', 'LOGO_LIBRARY', 'RETAIL_VENUE_LINKS']
 # Enrolment change (DATA_METHOD.md §2a): the same academic unit in the same semester one year apart. 2568/1 is in
 # 19_UNIT_PERIOD_STATS too, but a first semester always holds more students than the second of the same year, so it
 # is never set beside a second semester.
@@ -121,7 +123,7 @@ DEGREE = {'bachelor': 'ba', 'master': 'ma', 'doctorate': 'phd', 'master_or_gradu
           'graduate_unspecified': 'grad'}
 EXCLUDED = ['04_SOURCE_CROSSWALK', '05_REVIEW_QUEUE', '06_DATA_DICTIONARY', '07_FEES (beyond the pilot fee links of 33; the payer category of the tuition rows is read, never published)',
             '09_HISTORY', '11_IDENTITIES', '12–14 programme tables', '15_RESEARCH_COVERAGE', '17/22 staff tables',
-            '18/25 outcomes', '19_UNIT_PERIOD_STATS (beyond the students of each academic unit in semester 2 of 2567 and 2568)', '21_SOURCE_UNION', '23/24 CMU tables', '27_FEE_RESEARCH_LOG',
+            '18/25 outcomes', '19_UNIT_PERIOD_STATS (beyond the students of each academic unit in semester 2 of 2567 and 2568)', '46_UNIT_CONTINUITY (its confirmed pairs are read for the change; no pair is published)', '21_SOURCE_UNION', '23/24 CMU tables', '27_FEE_RESEARCH_LOG',
             '35_DEMO_REVIEW', '99_ADMISSION_PLAN', 'review notes, next actions, identity statuses, raw source locators',
             'internal sheet / Drive URLs', 'official institution codes of the MHESI roster (UNIV_ID)', 'canonical ids, source record numbers as fields']
 
@@ -197,6 +199,60 @@ def amount(v):
 def num(v):
     v = str(v or '').strip()
     return float(v) if re.fullmatch(r'-?\d+(\.\d+)?', v) else None
+
+
+def continuity(rows, period_students):
+    """46_UNIT_CONTINUITY → ({new id: [old ids]}, {new id: university}, {waiting group kind: count}).
+
+    The research team pairs an academic unit that reported in 2567/2 only with the one that carries it in 2568/2 only.
+    Pairs are grouped by the units they connect. A group is read when every pair in it is confirmed and it ends in one
+    academic unit of 2568/2 (a renamed faculty, a new reporting code, a move, or several merged into one): that unit's
+    2567/2 figure is the sum of the units it continues. A group that ends in several units (a split) cannot be given to
+    one faculty and waits, and so does any group with a pair still under review. A confirmed pair whose units do not
+    report the way it says (old in 2567/2 only, new in 2568/2 only, the figures the tab states) stops the build."""
+    parent = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    pairs = []
+    for r in rows:
+        o, n = r['old_academic_unit_context_id'].strip(), r['new_academic_unit_context_id'].strip()
+        if not o or not n:
+            continue
+        if (r['old_period'], r['new_period']) != ('2/2567', '2/2568'):
+            sys.exit(f"46_UNIT_CONTINUITY: {r['pair_id']}: periods {r['old_period']} → {r['new_period']}")
+        pairs.append((o, n, r))
+        parent[find(o)] = find(n)
+    groups = collections.defaultdict(list)
+    for o, n, r in pairs:
+        groups[find(n)].append((o, n, r))
+    linked, uni, waiting = {}, {}, collections.Counter()
+    for members in groups.values():
+        news = {n for _, n, _ in members}
+        if any(r['status'] != 'confirmed' for _, _, r in members):
+            waiting['review'] += 1
+            continue
+        if len(news) != 1:
+            waiting['split'] += 1
+            continue
+        n = next(iter(news))
+        olds = sorted({o for o, _, _ in members})
+        pn = period_students.get(n, {})
+        if TREND_TO not in pn or TREND_FROM in pn:
+            sys.exit(f'46_UNIT_CONTINUITY: {n} does not report in 2568/2 only')
+        for o, _, r in members:
+            po = period_students.get(o, {})
+            if TREND_FROM not in po or TREND_TO in po:
+                sys.exit(f'46_UNIT_CONTINUITY: {o} does not report in 2567/2 only')
+            if whole(r['students_old']) != po[TREND_FROM] or whole(r['students_new']) != pn[TREND_TO]:
+                sys.exit(f"46_UNIT_CONTINUITY: {r['pair_id']}: students differ from 19_UNIT_PERIOD_STATS")
+        if len({r['university_reference_id'] for _, _, r in members}) != 1:
+            sys.exit(f'46_UNIT_CONTINUITY: a group crosses universities ({n})')
+        linked[n], uni[n] = olds, members[0][2]['university_reference_id']
+    return linked, uni, dict(sorted(waiting.items()))
 
 
 def jlist(v):
@@ -421,6 +477,9 @@ def main():
         if r['source_period'] in period_students[r['academic_unit_context_id']]:
             sys.exit(f"19_UNIT_PERIOD_STATS: {r['academic_unit_context_id']} twice in {r['source_period']}")
         period_students[r['academic_unit_context_id']][r['source_period']] = v
+    # ---------- continuity: a confirmed pair carries a faculty's 2567/2 figure from the academic unit it continues ----------
+    linked_from, cont_uni, cont_groups = continuity(tabs['46_UNIT_CONTINUITY'], period_students)
+    linked_used = set()
     units = []
     faculty_place = {}  # academic unit context id → (unit key, index in that unit's faculty list as written)
     for r in ctx_rows:
@@ -440,9 +499,15 @@ def main():
             ps = period_students.get(x[6], {})
             if TREND_TO in ps and ps[TREND_TO] != x[1]:
                 sys.exit(f'{x[6]}: 19_UNIT_PERIOD_STATS {TREND_TO} ≠ 02_ACADEMIC_UNITS ({ps[TREND_TO]} ≠ {x[1]})')
-            if TREND_FROM in ps and TREND_TO in ps:
-                prev += ps[TREND_FROM]; cur += ps[TREND_TO]
-                x.append(ps[TREND_FROM])
+            before = ps.get(TREND_FROM)
+            if before is None and x[6] in linked_from:
+                if cont_uni[x[6]] != r['university_reference_id']:
+                    sys.exit(f'46_UNIT_CONTINUITY: {x[6]} is paired under another university')
+                before = sum(period_students[o][TREND_FROM] for o in linked_from[x[6]])
+                linked_used.add(x[6])
+            if before is not None and TREND_TO in ps:
+                prev += before; cur += ps[TREND_TO]
+                x.append(before)
             else:
                 x.append(None)
         # [name, students, male, female, programmes, kind, students 2567/2 of the same academic unit or null]
@@ -900,22 +965,31 @@ def main():
     def col(rows, key, f=lambda v: v):
         return [f(r[key]) for r in rows]
     # ---------- enrolment change (same academic unit, same semester one year apart) ----------
-    from_only = sum(p[TREND_FROM] for p in period_students.values() if TREND_FROM in p and TREND_TO not in p)
-    to_only = sum(p[TREND_TO] for p in period_students.values() if TREND_TO in p and TREND_FROM not in p)
+    if linked_used != set(linked_from):
+        sys.exit(f'46_UNIT_CONTINUITY: {len(set(linked_from) - linked_used)} paired units are not faculties of 2568/2')
+    linked_old = {o for olds in linked_from.values() for o in olds}
+    from_only = sum(p[TREND_FROM] for k, p in period_students.items()
+                    if TREND_FROM in p and TREND_TO not in p and k not in linked_old)
+    to_only = sum(p[TREND_TO] for k, p in period_students.items()
+                  if TREND_TO in p and TREND_FROM not in p and k not in linked_from)
     matched_ids = [k for k, p in period_students.items() if TREND_FROM in p and TREND_TO in p]
+    cont_prev = sum(period_students[o][TREND_FROM] for o in linked_old)
+    cont_cur = sum(period_students[n][TREND_TO] for n in linked_from)
     trend_meta = {
         'from': {'id': TREND_FROM, 'label': '2567/2', 'labelEn': 'academic year 2567 (2024), semester 2'},
         'to': {'id': TREND_TO, 'label': '2568/2', 'labelEn': 'academic year 2568 (2025), semester 2'},
-        'basis': 'the same academic unit (19_UNIT_PERIOD_STATS.academic_unit_context_id) reporting in both semesters, all study years combined',
-        'academicUnits': len(matched_ids),
+        'basis': 'the same academic unit (19_UNIT_PERIOD_STATS.academic_unit_context_id) reporting in both semesters, or one the research team confirmed it continues (46_UNIT_CONTINUITY), all study years combined',
+        'academicUnits': len(matched_ids) + len(linked_from),
+        'continuity': {'tab': '46_UNIT_CONTINUITY', 'pairs': sum(len(v) for v in linked_from.values()),
+                       'academicUnits': len(linked_from), 'prev': cont_prev, 'cur': cont_cur, 'groupsWaiting': cont_groups},
         'prev': sum(u['prev'] for u in units), 'cur': sum(u['cur'] for u in units),
         'fromOnlyStudents': from_only, 'toOnlyStudents': to_only,
         'source': {'th': 'แฟ้มนักศึกษา อว. ภาค 2 ปีการศึกษา 2567 และ 2568 (แท็บ 19_UNIT_PERIOD_STATS)',
                    'en': 'MHESI student files, semester 2 of academic years 2567 and 2568 (tab 19_UNIT_PERIOD_STATS)'},
     }
-    if trend_meta['prev'] != sum(period_students[k][TREND_FROM] for k in matched_ids if k in faculty_place):
+    if trend_meta['prev'] != sum(period_students[k][TREND_FROM] for k in matched_ids if k in faculty_place) + cont_prev:
         sys.exit('trend: the units do not add up to their matched academic units')
-    checks['trend'] = {k: trend_meta[k] for k in ('academicUnits', 'prev', 'cur', 'fromOnlyStudents', 'toOnlyStudents')}
+    checks['trend'] = {k: trend_meta[k] for k in ('academicUnits', 'prev', 'cur', 'fromOnlyStudents', 'toOnlyStudents', 'continuity')}
 
     meta = {
         'dataset': 'CityMETER University', 'datasetTh': 'CityMETER University',
