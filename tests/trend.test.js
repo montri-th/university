@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {load} from './helpers.js';
 import {DELTA_SCALE, classColors, RAMP_STEPS, rampLegendHTML, contrastRatio} from '../js/scales.js';
 import {changeOf, sumChange, deltaIndex, deltaFill, beyondDomain, classifyChange, changeRampModel, changeBarsHTML,
-  changeHeadlineHTML, buildTrend, facultyTrend, largestChanges, pctText, peopleText, TREND_DOMAIN, TREND_MIN_BASE, TREND_MIN_BASE_FACULTY} from '../js/trend.js';
+  changeHeadlineHTML, buildTrend, facultyTrend, trendFaculties, largestChanges, pctText, peopleText, TREND_DOMAIN, TREND_MIN_BASE, TREND_MIN_BASE_FACULTY} from '../js/trend.js';
 import {buildProvinceModel, changeChips} from '../js/provinces.js';
 import {renderOverview, renderUniversity, renderUnit, renderSite, changeAhaBlock} from '../js/panel.js';
 import {buildOverview, buildUniversityProfile, buildUnitProfile, buildSiteDetail} from '../js/profile-model.js';
@@ -90,11 +90,12 @@ test('data: every unit’s two semesters are the sums of its matched faculties, 
   assert.ok(t && t.from && t.to, 'the comparison names its two semesters');
   let prev = 0, cur = 0, matchedUnits = 0;
   for (const u of data.units) {
-    const matched = u.faculties.filter(f => f.prev > 0);
+    const matched = trendFaculties(u).filter(f => f.prev > 0);
     if (!(u.prev > 0)) { assert.equal(matched.length, 0, `${u.id}: no comparison without a matched faculty`); continue; }
     matchedUnits++;
-    assert.equal(u.prev, matched.reduce((n, f) => n + f.prev, 0), `${u.id}: 2567/2 is the matched faculties’`);
+    assert.equal(u.prev, matched.reduce((n, f) => n + f.prev, 0), `${u.id}: 2567/2 is the matched faculties’ (a split as one)`);
     assert.equal(u.cur, matched.reduce((n, f) => n + f.students, 0), `${u.id}: 2568/2 is the same faculties’`);
+    for (const g of u.groups) assert.ok(g.faculties.every(i => u.faculties[i] && !(u.faculties[i].prev > 0)), `${u.id}: a split's parts have no figure of their own`);
     assert.ok(u.cur <= u.students, `${u.id}: the matched part is part of today’s students`);
     prev += u.prev; cur += u.cur;
   }
@@ -285,4 +286,16 @@ test('the change map’s province chips read the change, never the students', ()
   const small = chips.filter(c => c.state === 'small');
   assert.ok(small.every(c => / คน$/.test(c.value) || c.value === 'ไม่เปลี่ยน'), 'a small base is said in people');
   assert.equal(changeChips(m, {code: 'CMI'})[0].id, 'CMI', 'the selected province first');
+});
+
+test('a confirmed split is one row: its new faculties together against the faculty they continue', () => {
+  const unit = {faculties: [{name: 'ก', students: 300, prev: null}, {name: 'ข', students: 200, prev: null}, {name: 'ค', students: 900, prev: 800}],
+    groups: [{faculties: [0, 1], prev: 450}]};
+  const all = trendFaculties(unit);
+  assert.equal(all.length, 4);
+  assert.deepEqual(all[3], {name: 'ก + ข', students: 500, prev: 450, group: true});
+  const rows = facultyTrend(all);
+  assert.deepEqual(rows.map(r => r.label).sort(), ['ก + ข', 'ค']);
+  assert.equal(rows.find(r => r.label === 'ก + ข').change.delta, 50);
+  assert.deepEqual(trendFaculties({faculties: unit.faculties}).length, 3, 'no group, no extra row');
 });

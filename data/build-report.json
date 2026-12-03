@@ -129,6 +129,7 @@
     "tab": "46_UNIT_CONTINUITY",
     "pairs": 40,
     "academicUnits": 40,
+    "splits": 0,
     "prev": 23967,
     "cur": 24543,
     "groupsWaiting": {

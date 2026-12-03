@@ -400,6 +400,8 @@ export default {
     'เนื้อที่ที่เผยแพร่': 'Published area',
     'จาก': 'from',
     'ที่นั่ง': 'seats',
+    'ตามจังหวัดของหน่วยรายงาน': 'By the province of the reporting unit',
+    'ยังไม่ระบุจังหวัด': 'Province not yet given',
 
     'เลือกอาคาร': 'Building selected',
     // Rail line labels (the Thai short names of the lines, as CityMETER Transit writes them)
@@ -485,6 +487,7 @@ export default {
     [re(`${N} มหาวิทยาลัย`), (m, t) => plural(t, m[1], 'university', 'universities')],
     [re(`อีก ${N} แถวในตารางไม่ได้ระบุที่นั่งแยก`), (m, t) => `${plural(t, m[1], 'more row', 'more rows')} of the table state no seats of their own`],
     [re(`อีก ${N} มหาวิทยาลัยมีหน่วยรายงานหลายจังหวัด ดูจำนวนรับในหน้ามหาวิทยาลัย`), (m, t) => `${plural(t, m[1], 'more university has', 'more universities have')} reporting units in several provinces: see their seats on their own pages`],
+    [re(`อีก ${N} มหาวิทยาลัยมีที่นั่งที่ยังระบุจังหวัดไม่ได้ ดูในหน้ามหาวิทยาลัย`), (m, t) => `${plural(t, m[1], 'more university has', 'more universities have')} seats not yet placed in a province: see their own pages`],
     [re('ตารางสถิติ TCAS(\\d\\d) รอบ (\\d) ของ ทปอ\\.(?: (.+))?'), (m, t) => `CUPT TCAS${m[1]} round ${m[2]} table${m[3] ? ` ${t.date(m[3])}` : ''}`],
     // A provenance source part: “จาก A · B” (translate() splits on the separators; this is the first part)
     [/^จาก (.+)$/, (m, t) => { const x = t.part(m[1]); return x == null ? null : `from ${x}`; }],

@@ -45,6 +45,19 @@ test('every institution with seats is one of the file; a consortium’s joint ad
   assert.ok(Number.isInteger(r.meta.counts.rowsWithoutUniversity ?? 0));
 });
 
+test('seats placed by province only through a reporting unit of the university, and placed plus unplaced is the whole', () => {
+  const {data} = load();
+  const r = raw();
+  for (const [key, u] of Object.entries(r.uni)) {
+    if (!u.pv) continue;
+    const uni = data.universities.find(x => x.id === key);
+    const where = new Set(uni.units.map(x => x.province));
+    for (const code of Object.keys(u.pv)) assert.ok(where.has(code), `${uni.name}: seats in ${code} where it has a reporting unit`);
+    assert.equal(Object.values(u.pv).reduce((a, b) => a + b, 0) + u.up, u.s, `${uni.name}: placed + not placed = all`);
+  }
+  if (Object.values(r.uni).some(u => u.pv)) assert.equal(r.meta.counts.placedSeats + r.meta.counts.unplacedSeats, r.meta.counts.seats);
+});
+
 test('a university’s panel: the round, the year and the table in the heading, the total and one bar per faculty', () => {
   const {data, campus, tuition} = load();
   const admission = decodeAdmission(raw());
@@ -74,10 +87,12 @@ test('a province: bars only for universities whose every reporting unit lies in 
     const ids = [...html.matchAll(/data-action="select-uni" data-id="([^"]+)"/g)].map(m => m[1]);
     for (const id of ids) {
       const uni = data.universities.find(u => u.id === id);
-      assert.ok(uni.units.every(x => x.province === code), `${uni.name} is placed in ${code} only with all its units there`);
+      if (admission.placement) assert.ok(admission.byUni.get(id).byProvince?.[code] > 0, `${uni.name} has seats placed in ${code}`);
+      else assert.ok(uni.units.every(x => x.province === code), `${uni.name} is placed in ${code} only with all its units there`);
     }
-    const others = overview.universities.filter(u => admission.byUni.get(u.id)?.rows && !u.uni.units.every(x => x.province === code));
-    if (others.length) assert.match(text(html), new RegExp(`อีก ${others.length} มหาวิทยาลัยมีหน่วยรายงานหลายจังหวัด`));
+    const others = overview.universities.filter(u => admission.placement ? admission.byUni.get(u.id)?.unplaced > 0
+      : admission.byUni.get(u.id)?.rows && !u.uni.units.every(x => x.province === code));
+    if (others.length) assert.match(text(html), new RegExp(`อีก ${others.length} มหาวิทยาลัยมี`));
   }
 });
 

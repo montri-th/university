@@ -202,14 +202,15 @@ def num(v):
 
 
 def continuity(rows, period_students):
-    """46_UNIT_CONTINUITY → ({new id: [old ids]}, {new id: university}, {waiting group kind: count}).
+    """46_UNIT_CONTINUITY → ({new id: [old ids]}, {new id: university}, {waiting group kind: count}, [splits]).
 
     The research team pairs an academic unit that reported in 2567/2 only with the one that carries it in 2568/2 only.
-    Pairs are grouped by the units they connect. A group is read when every pair in it is confirmed and it ends in one
-    academic unit of 2568/2 (a renamed faculty, a new reporting code, a move, or several merged into one): that unit's
-    2567/2 figure is the sum of the units it continues. A group that ends in several units (a split) cannot be given to
-    one faculty and waits, and so does any group with a pair still under review. A confirmed pair whose units do not
-    report the way it says (old in 2567/2 only, new in 2568/2 only, the figures the tab states) stops the build."""
+    Pairs are grouped by the units they connect. A group is read when every pair in it is confirmed. One that ends in
+    one academic unit of 2568/2 (a renamed faculty, a new reporting code, a move, or several merged into one) gives that
+    unit a 2567/2 figure: the sum of the units it continues. One that ends in several (a split) cannot be given to one
+    faculty: it is returned as (old ids, new ids, university) and read where its new units sit together in one reporting
+    unit (main). A group with a pair still under review waits. A confirmed pair whose units do not report the way it
+    says (old in 2567/2 only, new in 2568/2 only, the figures the tab states) stops the build."""
     parent = {}
 
     def find(x):
@@ -229,30 +230,29 @@ def continuity(rows, period_students):
     groups = collections.defaultdict(list)
     for o, n, r in pairs:
         groups[find(n)].append((o, n, r))
-    linked, uni, waiting = {}, {}, collections.Counter()
+    linked, uni, waiting, splits = {}, {}, collections.Counter(), []
     for members in groups.values():
-        news = {n for _, n, _ in members}
+        news = sorted({n for _, n, _ in members})
         if any(r['status'] != 'confirmed' for _, _, r in members):
             waiting['review'] += 1
             continue
-        if len(news) != 1:
-            waiting['split'] += 1
-            continue
-        n = next(iter(news))
         olds = sorted({o for o, _, _ in members})
-        pn = period_students.get(n, {})
-        if TREND_TO not in pn or TREND_FROM in pn:
-            sys.exit(f'46_UNIT_CONTINUITY: {n} does not report in 2568/2 only')
-        for o, _, r in members:
-            po = period_students.get(o, {})
+        for o, n, r in members:
+            po, pn = period_students.get(o, {}), period_students.get(n, {})
+            if TREND_TO not in pn or TREND_FROM in pn:
+                sys.exit(f'46_UNIT_CONTINUITY: {n} does not report in 2568/2 only')
             if TREND_FROM not in po or TREND_TO in po:
                 sys.exit(f'46_UNIT_CONTINUITY: {o} does not report in 2567/2 only')
             if whole(r['students_old']) != po[TREND_FROM] or whole(r['students_new']) != pn[TREND_TO]:
                 sys.exit(f"46_UNIT_CONTINUITY: {r['pair_id']}: students differ from 19_UNIT_PERIOD_STATS")
-        if len({r['university_reference_id'] for _, _, r in members}) != 1:
-            sys.exit(f'46_UNIT_CONTINUITY: a group crosses universities ({n})')
-        linked[n], uni[n] = olds, members[0][2]['university_reference_id']
-    return linked, uni, dict(sorted(waiting.items()))
+        refs = {r['university_reference_id'] for _, _, r in members}
+        if len(refs) != 1:
+            sys.exit(f'46_UNIT_CONTINUITY: a group crosses universities ({news[0]})')
+        if len(news) > 1:
+            splits.append((olds, news, refs.pop()))
+            continue
+        linked[news[0]], uni[news[0]] = olds, refs.pop()
+    return linked, uni, dict(sorted(waiting.items())), splits
 
 
 def jlist(v):
@@ -478,7 +478,7 @@ def main():
             sys.exit(f"19_UNIT_PERIOD_STATS: {r['academic_unit_context_id']} twice in {r['source_period']}")
         period_students[r['academic_unit_context_id']][r['source_period']] = v
     # ---------- continuity: a confirmed pair carries a faculty's 2567/2 figure from the academic unit it continues ----------
-    linked_from, cont_uni, cont_groups = continuity(tabs['46_UNIT_CONTINUITY'], period_students)
+    linked_from, cont_uni, cont_groups, cont_splits = continuity(tabs['46_UNIT_CONTINUITY'], period_students)
     linked_used = set()
     units = []
     faculty_place = {}  # academic unit context id → (unit key, index in that unit's faculty list as written)
@@ -967,21 +967,47 @@ def main():
     # ---------- enrolment change (same academic unit, same semester one year apart) ----------
     if linked_used != set(linked_from):
         sys.exit(f'46_UNIT_CONTINUITY: {len(set(linked_from) - linked_used)} paired units are not faculties of 2568/2')
-    linked_old = {o for olds in linked_from.values() for o in olds}
+    # a confirmed split: the unit it continues against its new academic units together, read at the reporting unit
+    # that holds them all and listed there as one group (`groups`: [faculty indexes, 2567/2]); a split whose new units
+    # sit in several reporting units waits
+    unit_by_key = {u['key']: u for u in units}
+    split_old, split_new, split_prev, split_cur = set(), set(), 0, 0
+    for olds, news, uref in cont_splits:
+        places = {faculty_place[n][0] if n in faculty_place else None for n in news}
+        if None in places or len(places) != 1:
+            cont_groups['split across reporting units'] = cont_groups.get('split across reporting units', 0) + 1
+            continue
+        u = unit_by_key[places.pop()]
+        if u['uni'] != uref:
+            sys.exit(f"46_UNIT_CONTINUITY: a split is paired under another university ({u['key']})")
+        idx = sorted(faculty_place[n][1] for n in news)
+        if any(u['faculties'][i][6] is not None for i in idx):
+            sys.exit(f"46_UNIT_CONTINUITY: a part of a split is also compared on its own ({u['key']})")
+        g_prev = sum(period_students[o][TREND_FROM] for o in olds)
+        g_cur = sum(period_students[n][TREND_TO] for n in news)
+        u['prev'] += g_prev
+        u['cur'] += g_cur
+        u.setdefault('groups', []).append([idx, g_prev])
+        split_old |= set(olds)
+        split_new |= set(news)
+        split_prev += g_prev
+        split_cur += g_cur
+    linked_old = {o for olds in linked_from.values() for o in olds} | split_old
     from_only = sum(p[TREND_FROM] for k, p in period_students.items()
                     if TREND_FROM in p and TREND_TO not in p and k not in linked_old)
     to_only = sum(p[TREND_TO] for k, p in period_students.items()
-                  if TREND_TO in p and TREND_FROM not in p and k not in linked_from)
+                  if TREND_TO in p and TREND_FROM not in p and k not in linked_from and k not in split_new)
     matched_ids = [k for k, p in period_students.items() if TREND_FROM in p and TREND_TO in p]
     cont_prev = sum(period_students[o][TREND_FROM] for o in linked_old)
-    cont_cur = sum(period_students[n][TREND_TO] for n in linked_from)
+    cont_cur = sum(period_students[n][TREND_TO] for n in linked_from) + split_cur
     trend_meta = {
         'from': {'id': TREND_FROM, 'label': '2567/2', 'labelEn': 'academic year 2567 (2024), semester 2'},
         'to': {'id': TREND_TO, 'label': '2568/2', 'labelEn': 'academic year 2568 (2025), semester 2'},
         'basis': 'the same academic unit (19_UNIT_PERIOD_STATS.academic_unit_context_id) reporting in both semesters, or one the research team confirmed it continues (46_UNIT_CONTINUITY), all study years combined',
         'academicUnits': len(matched_ids) + len(linked_from),
         'continuity': {'tab': '46_UNIT_CONTINUITY', 'pairs': sum(len(v) for v in linked_from.values()),
-                       'academicUnits': len(linked_from), 'prev': cont_prev, 'cur': cont_cur, 'groupsWaiting': cont_groups},
+                       'academicUnits': len(linked_from), 'splits': sum(len(u.get('groups', [])) for u in units),
+                       'prev': cont_prev, 'cur': cont_cur, 'groupsWaiting': cont_groups},
         'prev': sum(u['prev'] for u in units), 'cur': sum(u['cur'] for u in units),
         'fromOnlyStudents': from_only, 'toOnlyStudents': to_only,
         'source': {'th': 'แฟ้มนักศึกษา อว. ภาค 2 ปีการศึกษา 2567 และ 2568 (แท็บ 19_UNIT_PERIOD_STATS)',
@@ -1034,7 +1060,7 @@ def main():
             'ba': col(units, 'ba'), 'ma': col(units, 'ma'), 'phd': col(units, 'phd'), 'other': col(units, 'other'),
             'programmes': col(units, 'programmes'), 'faculties': col(units, 'faculties'),
             # students of the academic units that report in both 2567/2 and 2568/2, in each period (0 = none matched)
-            'prev': col(units, 'prev'), 'cur': col(units, 'cur'),
+            'prev': col(units, 'prev'), 'cur': col(units, 'cur'), 'groups': [u.get('groups', []) for u in units],
         },
         'sites': {
             'key': col(sites, 'key'), 'name': col(sites, 'name'), 'uni': col(sites, 'uni'),

@@ -593,7 +593,7 @@ export function renderUniversity(p, ctx = {}) {
   const units = p.units.length ? `<section class="panel-section"><div class="section-heading">${heading('aff', 'หน่วยรายงาน')}<span class="hint">${num(p.units.length)} หน่วย</span></div>${unitList(p.units.slice(0, 20))}
     ${p.units.length > 20 ? `<p class="hint">อีก ${num(p.units.length - 20)} หน่วย</p>` : ''}</section>` : '';
   const sites = p.sites.length ? `<section class="panel-section"><div class="section-heading">${heading('maps', 'วิทยาเขตบนแผนที่')}<span class="hint">${num(p.sites.length)} แห่ง</span></div>${siteList(p.sites, {showProvince: true})}</section>` : '';
-  const seats = admissionUniversityHTML(ctx.admission?.byUni?.get(u.id), {meta: ctx.admission?.meta, series: u.series});
+  const seats = admissionUniversityHTML(ctx.admission?.byUni?.get(u.id), {meta: ctx.admission?.meta, series: u.series, nameOf: provinceName});
   return `<section class="detail-head store">
       <button type="button" class="btn quiet back" data-action="back">กลับ</button>
       <div class="identity"><span class="identity-cue">${cueMarkup(u.series)}</span><div>
