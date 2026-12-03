@@ -13,14 +13,19 @@ programme type ("ไม่ระบุในประกาศ") is not read as 
   · the study mode (รูปแบบเรียน/ขอบเขต) wins over the type: a row the notice prints under ภาคพิเศษ, ภาคสมทบ or weekend
     classes is not regular, whatever its type column says (one notice puts the programme's language in the type column);
   · a programme's language is not its track — "ภาษาไทย" alone does not make a row regular;
-  · a fee the notice charges a foreign student (นักศึกษาต่างชาติ, "/ foreign /", foreign_student) is left out and counted
-    (`foreignRowsLeftOut`): it is often twice the Thai fee for the same programme and would lift the band.
+  · a fee the notice charges a foreign student is left out and counted (`foreignRowsLeftOut`): it is often twice the Thai
+    fee for the same programme and would lift the band. The payer comes from 07_FEES.student_fee_category of the same
+    fee_observation_id (นักศึกษาต่างชาติ, which the research team filled on 2026-12-03), and a row whose text names a
+    foreign student (นักศึกษาต่างชาติ, "/ foreign /", foreign_student) is left out as well; the two readings are counted
+    apart (`foreignByCategory`, `foreignByTextOnly`) so a disagreement shows.
 One label, "ภาคปกติ / ภาคสมทบ", is a single amount the notice prints for both tracks, and reads as regular.
 
 The fee item (รายการค่าเทอม) is nearly always the whole amount a student pays for the semester (a lump sum, "เหมาจ่าย",
-tuition and fees). One item is explicitly a part of it — base tuition, published beside the institution's tuition and
-fees for the same programmes — and is left out wherever that institution publishes a whole amount, so no programme is
-counted twice (PART_ITEMS; `checks.partRowsLeftOut`).
+tuition and fees). One item is explicitly a part of it — base tuition — and is left out wherever the institution
+publishes a whole amount: a part is not what a student pays, so it never stands beside wholes (PART_ITEMS;
+`partRowsLeftOut`). At Chiang Mai the research team read both notices on 2026-12-03: the base tuition is the 2569
+regular rate, the whole amounts are the first semester of the 2570 intake — different years, so not a double count,
+and not comparable either.
 
 An amount at or above REVIEW_MIN is read against the institution's own notice before it is published, because at that
 distance from the rest (a 99th percentile of about 60,600) a per-semester, regular-track label is worth checking. One
@@ -43,18 +48,22 @@ import re
 import sys
 
 TAB = '42_TUITION_TIERS'
+FEES_TAB = '07_FEES'  # the source rows of tab 42, by fee_observation_id: the payer category
+FOREIGN_CATEGORIES = {'นักศึกษาต่างชาติ'}
 REVIEW_MIN = 150_000
 TIERS = [15_000, 30_000, 60_000]  # the research team's own price bands, as boundaries
 YEARS = ['2569', '2570']
 PART_ITEMS = {'base_tuition_regular_semester'}
-# Read against the notice on 2026-12-02 (the research team, through ChatGPT): all four are per semester and printed under
-# the notice's own ภาคปกติ heading — medical joint programme (p.2, years 1 and 4-6), bilingual dentistry and pharmacy joint
-# programme (p.3).
+# Read against the institution's own page by the research team, through ChatGPT. Srinakharinwirot, 2026-12-02: all four are
+# per semester and printed under the notice's own ภาคปกติ heading — medical joint programme (p.2, years 1 and 4-6),
+# bilingual dentistry and pharmacy joint programme (p.3). Northern College, 2026-12-03 (07_FEES.notes): the pharmacy
+# programme, 150,000 per semester for 2570 under the fee table's heading ชำระต่อภาคการศึกษา (ภาคปกติ / ภาคสมทบ).
 CONFIRMED = {
     'UFEE-4a6f485d5819dfb968a8': 'notice p.2 · แพทยศาสตรบัณฑิต โครงการร่วม ชั้นปี 1',
     'UFEE-cfb737bc877eaae53ffa': 'notice p.2 · แพทยศาสตรบัณฑิต โครงการร่วม ชั้นปี 4-6',
     'UFEE-981bbfe2844aae30aed9': 'notice p.3 · ทันตแพทยศาสตรบัณฑิต หลักสูตร 2 ภาษา',
     'UFEE-f23eac8c6a669da44428': 'notice p.3 · เภสัชศาสตรบัณฑิต โครงการร่วม',
+    'UFEE-5F63EE617132E945B93B': 'fee table · ชำระต่อภาคการศึกษา (ภาคปกติ / ภาคสมทบ) · คณะเภสัชศาสตร์ · เภสัชศาสตรบัณฑิต',
 }
 UNNAMED = 'ไม่ระบุคณะ'
 SPECIAL = r'special|สมทบ|พิเศษ|เสาร|อาทิตย|ค่ำ|นอกเวลา|weekend|evening|part[_ ]time'
@@ -99,18 +108,30 @@ def q(a, p):
     return a[lo] if lo == hi else round(a[lo] + (a[hi] - a[lo]) * (i - lo))
 
 
-def read_tab(d):
+def read_tab(d, tab=TAB, key='fee_observation_id'):
     manifest = json.load(open(os.path.join(d, 'manifest.json'), encoding='utf-8'))
     sha = {s['title']: s['csv_sha256'] for s in manifest['sheets']}
-    path = os.path.join(d, TAB + '.csv')
-    if hashlib.sha256(open(path, 'rb').read()).hexdigest() != sha[TAB]:
-        sys.exit(f'{TAB}: CSV does not match the export manifest')
+    path = os.path.join(d, tab + '.csv')
+    if hashlib.sha256(open(path, 'rb').read()).hexdigest() != sha[tab]:
+        sys.exit(f'{tab}: CSV does not match the export manifest')
     rows = list(csv.reader(open(path, encoding='utf-8')))
     for i, r in enumerate(rows[:12]):
-        if r and r[0] == 'fee_observation_id':
+        if key in r:
             head = r
-            return [dict(zip(head, x)) for x in rows[i + 1:] if any(c.strip() for c in x)], sha[TAB]
-    sys.exit(f'{TAB}: no header row')
+            return [dict(zip(head, x)) for x in rows[i + 1:] if any(c.strip() for c in x)], sha[tab]
+    sys.exit(f'{tab}: no header row')
+
+
+def payer_categories(d):
+    """fee_observation_id → 07_FEES.student_fee_category (one row per id, or the build stops)."""
+    rows, _ = read_tab(d, FEES_TAB)
+    out = {}
+    for r in rows:
+        k = r['fee_observation_id'].strip()
+        if k in out:
+            sys.exit(f'{FEES_TAB}: {k} twice')
+        out[k] = r['student_fee_category'].strip()
+    return out
 
 
 def main():
@@ -131,10 +152,14 @@ def main():
     for k in CONFIRMED:
         if k not in seen:
             sys.exit(f'{TAB}: a confirmed observation is gone ({k}); read the notice again before publishing')
+    payer = payer_categories(a.tabs)
+    missing = [k for k in seen if k not in payer]
+    if missing:
+        sys.exit(f'{TAB}: {len(missing)} observations are not in {FEES_TAB} (e.g. {missing[0]})')
 
     by = collections.defaultdict(lambda: {'n': 0, 'lv': collections.Counter(), 'ty': collections.Counter(), 'src': set(),
                                           'yr': set(), 'rows': []})
-    foreign_left_out = 0
+    foreign_left_out = foreign_by_category = foreign_by_text_only = 0
     for r in rows:
         key = r['university_reference_id'].strip()
         if not key:
@@ -150,8 +175,11 @@ def main():
             u['yr'].add(r['ปีการศึกษาตามแหล่ง'].strip())
         v = amount(r['บาทต่อภาค'])
         if lv == 'ba' and ty == 'reg' and v and v > 0:
-            if foreign_payer(r):
+            by_category = payer[r['fee_observation_id']] in FOREIGN_CATEGORIES
+            if by_category or foreign_payer(r):
                 foreign_left_out += 1
+                foreign_by_category += by_category
+                foreign_by_text_only += not by_category
                 continue
             u['rows'].append((r['fee_observation_id'], r['คณะตามแหล่ง'].strip() or UNNAMED, r['รายการค่าเทอม'].strip(), v))
 
@@ -188,7 +216,7 @@ def main():
 
     banded = [r for r in out.values() if r['q']]
     meta = {
-        'dataset': TAB, 'tabSha256': tab_sha, 'unit': 'บาทต่อภาค', 'level': 'ปริญญาตรี ภาคปกติ',
+        'dataset': TAB, 'tabSha256': tab_sha, 'payerTab': FEES_TAB, 'unit': 'บาทต่อภาค', 'level': 'ปริญญาตรี ภาคปกติ',
         'years': YEARS, 'checkedOn': a.checked, 'tiers': TIERS, 'unitCheckMin': REVIEW_MIN,
         'counts': {
             'observations': sum(u['n'] for u in by.values()),
@@ -196,7 +224,8 @@ def main():
             'values': sum(r['v'] for r in out.values()),
             'faculties': sum(len(r['f']) for r in out.values()),
             'unitCheck': held_total, 'confirmedHigh': len(CONFIRMED), 'partRowsLeftOut': part_left_out,
-            'foreignRowsLeftOut': foreign_left_out,
+            'foreignRowsLeftOut': foreign_left_out, 'foreignByCategory': foreign_by_category,
+            'foreignByTextOnly': foreign_by_text_only,
             'sources': sum(r['src'] for r in out.values()),
         },
     }

@@ -1,9 +1,9 @@
 # CityMETER · University — data and method
 
 How `data/universities.json` and `data/campus.json` are built, what one row and one figure mean, and what the demo
-never claims. Every number below is a snapshot of release 0.1.14 (built 2026-12-03 from the research master as the
-owner exported it that day; §2a, §6b and the site counts were re-read then, the earlier sections keep the figures of the
-release that wrote them where nothing changed). The page computes everything from the data at run time, so these are
+never claims. Every number below is a snapshot of release 0.1.16 (built 2026-12-03 from the research master as the
+owner exported it a second time that day, after the research team's edits of that morning; §2a, §5, §6b and the site
+counts were re-read then, the earlier sections keep the figures of the release that wrote them where nothing changed). The page computes everything from the data at run time, so these are
 fixtures, not constants.
 
 ## วิธีนับ — อ่านตัวเลขในหน้าอย่างไร
@@ -33,7 +33,7 @@ fixtures, not constants.
 
 | Input | What it is | Published here? |
 |---|---|---|
-| Research master “CityMETER University & Faculty Thailand — Research Master 2026-10-31” | The research team's Google Sheet (registry `research.TH.university`). Release 0.1.14 reads the owner's .xlsx export of 2026-12-03 (the sheet last modified 2026-12-02 18:34 UTC; SHA-256 `b77545cc…8905`, 36,669,000 bytes); every tab converted to CSV with exact cell values (`scripts/xlsx-to-csv.py`; 51 tabs, each tab's SHA-256 in `meta.tabs`). 24 tabs are read by `scripts/build-data.py#TABS` and one by `scripts/build-tuition.py` (`42_TUITION_TIERS`). Release 0.1.2 read the export of 2026-11-12 08:18 (`2ab7cda4…f017`), taken after the Chula pilot (§6a). | No: neither the sheet, its address, its export nor its cells. Only the fields below, per record. |
+| Research master “CityMETER University & Faculty Thailand — Research Master 2026-10-31” | The research team's Google Sheet (registry `research.TH.university`). Release 0.1.16 reads the owner's second .xlsx export of 2026-12-03 (the sheet last modified 2026-12-03 02:36 UTC, after the research team's edits of that morning; SHA-256 `672bf7bd…8d1a`, 36,784,823 bytes); every tab converted to CSV with exact cell values (`scripts/xlsx-to-csv.py`; 51 tabs, each tab's SHA-256 in `meta.tabs`). Against the first export of that day (`b77545cc…8905`, read by 0.1.14 and 0.1.15) three tabs changed: `07_FEES`, `29_DEMO_SITES` and `42_TUITION_TIERS`. 24 tabs are read by `scripts/build-data.py#TABS` and two by `scripts/build-tuition.py` (`42_TUITION_TIERS`, and `07_FEES` for the payer category of those rows only). Release 0.1.2 read the export of 2026-11-12 08:18 (`2ab7cda4…f017`), taken after the Chula pilot (§6a). | No: neither the sheet, its address, its export nor its cells. Only the fields below, per record. |
 | MHESI student file 2568/2 | `https://info.mhesi.go.th/open_data/univ_std_11_01_2568_2.csv` (SHA-256 `2decc2b3…2922`, checked 2026-10-31), summed by the research team per reporting unit in `20_INSTITUTION_CONTEXTS` and per unit · faculty · level in `16_ENROLMENT`. | Students per unit, level, faculty and sex, as the file reports them. |
 | MHESI institution roster 2566 | `https://data.mhesi.go.th/…/univ_uni_11_01_2566.xlsx` (SHA-256 `5d18193c…4582`, checked 2026-10-31), in `03_CAMPUS_ROSTER`. | Names, campus labels and candidate points. Not the official institution codes (UNIV_ID). |
 | Universities' own pages | Official URLs, faculties, programme and fee announcements (`32_DEMO_OFFERINGS`, `33_DEMO_FEE_LINKS`), quality pages (`08_QUALITY`), published areas, as the research team recorded them with their public links. | Yes, with the link of each page. |
@@ -101,11 +101,12 @@ A site shows the students of at most one unit, and a unit is linked to at most o
 | `name-ws` | 25 | the same, equal once whitespace is ignored |
 | `qualified` | 1 | a campus-qualified unit name matched to an official campus extent |
 
-The source details of a site say which rule made its link (`js/model.js#LINKS`). Three linked sites have their point in another province than their unit's (`meta.checks.siteUnitProvinceConflicts`): the students stay in the unit's province.
+The source details of a site say which rule made its link (`js/model.js#LINKS`). Two linked sites have their point in another province than their unit's (`meta.checks.siteUnitProvinceConflicts`): Mahidol's Salaya campus (Nakhon Pathom) and the National Sports University's Bangkok campus (point in Pathum Thani), both reported under Bangkok. The research team read both again on 2026-12-03 and kept the units as the file reports them: the students stay in the unit's province.
 
 ## 5. Points, extents and faculty geometry
 
-- **Point** of a site (`29_DEMO_SITES.coordinate_status`), shown in the source details: a reference point the university or its operator publishes · a 2566 roster point the research team checked against the OpenStreetMap extent · a point inside the extent · a building that carries the university's name · a point a university page links to. 18 sites have no point (they count everywhere except as a pin), 9 of them without a province either (`meta.checks.sitesWithoutProvince` in `data/build-report.json`).
+- **Point** of a site (`29_DEMO_SITES.coordinate_status`), shown in the source details: a reference point the university or its operator publishes · a 2566 roster point the research team checked against the OpenStreetMap extent · a point inside the extent · a building that carries the university's name · a point a university page links to. 18 sites have no point (they count everywhere except as a pin). Since 0.1.16 every site has a province: from its point, else its unit, else its roster records, else the province its official label names — 9 sites (`meta.checks.sitesProvinceFromLabel` in `data/build-report.json`; the research team filled the label of 16 sites without a point on 2026-12-03).
+- **Official label** (`29_DEMO_SITES.official_area_label`) is “<place> | <area>”, the research team's reading of the university's page: the place (ตำบล … อำเภอ … จังหวัด …) is read for the province only — the address carries it on screen — and the area the university publishes is shown as written: a single figure as a chip (“เนื้อที่ 848 ไร่”), a longer note under the sources (“เนื้อที่ที่เผยแพร่”). No label names another province than its site's point or unit (`meta.checks.siteLabelProvinceConflicts`, empty). The national pass (0.1.14) put the place before the area; until 0.1.16 the whole label stood under “เนื้อที่ที่เผยแพร่”, so 399 places read as an area and the three single figures of 0.1.13 (Kasetsart Bangkhen 848 ไร่, the Suphan Buri learning area 761 ไร่, Mahasarakham's in-town area 368 ไร่) lost their chip. 14 sites publish an area: 3 as a chip, 11 as a note.
 - **Extents and faculty geometry** (`30_DEMO_GEOMETRY`, 407 features): `extent` 165, faculty `building` 138, `shared` building 13, faculty `area` 16, faculty `point` 75. Each feature carries an interior point (`pt`) computed at build time for the building join. Geometry stays on its own site (`tests/data.test.js`).
 - **Roster points** (83 since the national pass; 162 before): records of the 2566 roster with a candidate point inside Thailand that no reviewed site represents. 9 records whose point lies in another province than the record's own are not drawn (`meta.checks.rosterPointsNotDrawn`).
 
@@ -123,21 +124,30 @@ A second, separate reading of fees, at its own grain, from the tab the research 
 บาทต่อภาคการศึกษา”, academic years 2569–2570). It does not replace §6's fee lines and never mixes with them.
 
 - **Grain**: bachelor's degree, the programme type the notice calls “ภาคปกติ”, charged to a Thai student, one amount per
-  line of one notice for one faculty in one year. Release 0.1.14 reads the tab itself from the export (its SHA-256 in
-  `meta.tabSha256`): 1,233 amounts of 2,865 rows; 53 of the tab's 54 institutions are in the institution file, 37 of
-  them state a per-semester bachelor's regular amount, across 256 faculties as the notices name them.
+  line of one notice for one faculty in one year. The build reads the tab itself from the export (its SHA-256 in
+  `meta.tabSha256`; since 0.1.14). In 0.1.16: 1,234 amounts of 2,865 rows; 53 of the tab's 54 institutions are in the
+  institution file, 37 of them state a per-semester bachelor's regular amount, across 276 faculties as the notices name
+  them (256 before the research team named the faculty of 346 rows on 2026-12-03 from each institution's own programme
+  register or 2569 admission notice — Phayao 298, Nakhon Ratchasima Rajabhat 46, Thaksin 2 — so Phayao's 65 amounts now
+  read by 18 faculties).
 - **Three readings that keep the grain** (0.1.14, `scripts/build-tuition.py`), each counted in `meta.counts`:
   - *the study mode wins over the type*: a row the notice prints under ภาคพิเศษ, ภาคสมทบ or weekend classes
     (`รูปแบบเรียน/ขอบเขต`) is not regular, whatever its type column says. One notice (RMUTI) puts the programme's language
     in the type column (“ภาษาไทย”); before 0.1.14 its special-programme fees were read as regular (median 33,000 → 9,300).
     A language is not a track: “ภาษาไทย” alone no longer makes a row regular. One label, “ภาคปกติ / ภาคสมทบ”, is a
     single amount the notice prints for both tracks and reads as regular.
-  - *a foreign student's fee is left out* (`foreignRowsLeftOut`, 43): rows whose place in the notice says
-    นักศึกษาต่างชาติ, “/ foreign /” or foreign_student. At Burapha they were half the “regular” rows and about twice the
-    Thai fee for the same programme (median 37,000 → 22,500); at Khon Kaen three rows.
-  - *a part of the fee beside the whole is left out* (`partRowsLeftOut`, 102): Chiang Mai publishes base tuition
-    (`base_tuition_regular_semester`) beside tuition and fees (`tuition_and_fees`) for the same programmes; only the whole
-    amount is read wherever the institution publishes one, so no programme counts twice.
+  - *a foreign student's fee is left out* (`foreignRowsLeftOut`, 43): the payer comes from `07_FEES.student_fee_category`
+    of the same `fee_observation_id` (นักศึกษาต่างชาติ; the research team filled the category of 2,912 rows on
+    2026-12-03), and a row whose place in the notice says นักศึกษาต่างชาติ, “/ foreign /” or foreign_student is left out
+    as well. The two readings are counted apart (`foreignByCategory` 43, `foreignByTextOnly` 0 in 0.1.16: they agree on
+    every row). At Burapha these rows were half the “regular” rows and about twice the Thai fee for the same programme
+    (median 37,000 → 22,500 in 0.1.14); at Khon Kaen three rows.
+  - *a part of the fee is not read as the whole* (`partRowsLeftOut`, 102): Chiang Mai publishes base tuition
+    (`base_tuition_regular_semester`) beside tuition and fees (`tuition_and_fees`); only the whole amount is read wherever
+    the institution publishes one. The research team read both notices on 2026-12-03: the base tuition is the 2569
+    regular rate, the whole amounts are the first semester of the 2570 intake — not a double count, but a part is not
+    what a student pays, so it never stands beside wholes. Pibulsongkram's “ค่าบำรุงการศึกษา” is its whole per-semester
+    fee by credit band (one-time fees such as the 1,500-baht new-student registration aside).
 - **Figures**: positional only — smallest, lower quartile, median, upper quartile, largest, each one an amount a notice
   states. Nothing is summed, nothing is averaged, and no figure crosses an institution: the notices price a programme at
   a faculty in a year, and that is the boundary each number keeps. A campus panel shows its **university's** figure,
@@ -152,14 +162,15 @@ A second, separate reading of fees, at its own grain, from the tab the research 
   the width. Every boundary is labelled on screen.
 - **Amounts far from the rest**: an amount at or above 150,000 บาท is read against the institution's own notice before
   it is published, because at that distance from the rest (a 99th percentile of 60,600 and a median near 20,000) a
-  per-semester, regular-track label is worth checking. Four were found, all at one institution. The research team opened
-  the notice on 2026-12-02 and confirmed every one: the medical joint programme at 150,000 for year 1 and 200,000 for
-  years 4–6, the bilingual dentistry programme at 500,000, and the pharmacy joint programme at 150,000 — all per
-  semester, and all printed under the notice's own ภาคปกติ heading. They are published like any other amount, listed by
-  id in `scripts/build-tuition.py#CONFIRMED` (a confirmed row that disappears from the tab stops the build). `uc`
-  counts the ones a notice has not settled; the panel names those and the figures leave them out, never clamped onto the
-  end of the ramp (LDS `price`: “explicit; never silently clamp”). In 0.1.14 `uc` is 1: Northern College's pharmacy
-  programme at 150,000 under “ภาคปกติ / ภาคสมทบ”, sent to the research team to read against its notice.
+  per-semester, regular-track label is worth checking. Five were found. Four at Srinakharinwirot: the research team
+  opened the notice on 2026-12-02 and confirmed every one — the medical joint programme at 150,000 for year 1 and
+  200,000 for years 4–6, the bilingual dentistry programme at 500,000, and the pharmacy joint programme at 150,000, all
+  per semester and all printed under the notice's own ภาคปกติ heading. One at Northern College: its pharmacy programme at
+  150,000, which the research team read against the college's fee table on 2026-12-03 — per semester, 2570, under the
+  heading ชำระต่อภาคการศึกษา (ภาคปกติ / ภาคสมทบ); held in 0.1.14 and 0.1.15, published since 0.1.16. They are published
+  like any other amount, listed by id in `scripts/build-tuition.py#CONFIRMED` (a confirmed row that disappears from the
+  tab stops the build). `uc` counts the ones a notice has not settled; the panel names those and the figures leave them
+  out, never clamped onto the end of the ramp (LDS `price`: “explicit; never silently clamp”). In 0.1.16 `uc` is 0.
 - **Why the axis survives that**: the band axis is what makes a 500,000 reading safe to publish beside a 15,000 one.
   The first three segments are fixed by the published thresholds, so every amount under 60,000 — which is 99% of them —
   keeps exactly the same position and the same colour whether the largest amount read is 120,000 or 500,000. Only the
@@ -224,21 +235,26 @@ Owner 2026-11-12 07:31, VERBATIM: “ในต่างจังหวัดท�
 
 ## 11. Not published
 
-`meta.excludedFields`: 04_SOURCE_CROSSWALK, 05_REVIEW_QUEUE, 06_DATA_DICTIONARY, 07_FEES beyond the pilot fee links of 33, 09_HISTORY, 11_IDENTITIES, the programme tables 12–14, 15_RESEARCH_COVERAGE, staff tables 17/22, outcomes 18/25, 19_UNIT_PERIOD_STATS beyond the students of each academic unit in semester 2 of 2567 and 2568 (§2a), 21_SOURCE_UNION, CMU tables 23/24, 27_FEE_RESEARCH_LOG, 35_DEMO_REVIEW, 99_ADMISSION_PLAN; review notes, next actions, identity statuses, raw source locators; internal Sheet / Drive URLs; the roster's official institution codes (UNIV_ID); canonical ids and source record numbers as fields.
+`meta.excludedFields`: 04_SOURCE_CROSSWALK, 05_REVIEW_QUEUE, 06_DATA_DICTIONARY, 07_FEES beyond the pilot fee links of 33 (its payer category is read for §6b, never published), 09_HISTORY, 11_IDENTITIES, the programme tables 12–14, 15_RESEARCH_COVERAGE, staff tables 17/22, outcomes 18/25, 19_UNIT_PERIOD_STATS beyond the students of each academic unit in semester 2 of 2567 and 2568 (§2a), 21_SOURCE_UNION, CMU tables 23/24, 27_FEE_RESEARCH_LOG, 35_DEMO_REVIEW, 99_ADMISSION_PLAN; review notes, next actions, identity statuses, raw source locators; internal Sheet / Drive URLs; the roster's official institution codes (UNIV_ID); canonical ids and source record numbers as fields.
 
 ## 12. Research follow-ups (reported, not patched in `data/`)
 
-- 2 linked sites whose point lies in another province than their unit's (§4; 3 before the national pass).
+- 2 linked sites whose point lies in another province than their unit's (§4; 3 before the national pass); read again by
+  the research team on 2026-12-03 and kept as the file reports them.
 - 9 roster points in another province than their record's (§5).
-- 18 sites without a point, 9 of them without a province (`data/build-report.json`).
+- 18 sites without a point (`data/build-report.json`); every one has a province since 0.1.16 (§5).
 - 3 sites outside the building units (§10a).
-- Tuition (§6b), sent to the research team on 2026-12-03: the payer category (Thai or foreign student) has no column of
-  its own and lives in the place-in-notice text; 172 bachelor rows say “ไม่ระบุในประกาศ” for the programme type (all of
-  Mae Fah Luang's 39 among them, so it has no figure) and 54 carry “ปริญญาตรี” there; Nakhon Pathom Rajabhat prints two
-  plans (ก/ข) under one composite label; Pibulsongkram's “ค่าบำรุงการศึกษา” is read as its per-semester fee until the
-  notice says otherwise; Northern College's 150,000 (above).
+- Tuition (§6b), after the research team's pass of 2026-12-03 (payer category of 2,912 rows, track of Kalasin's 6,
+  RMUTI's 5 and Payap's 36 rows, faculty names of 346 rows, Northern College confirmed): Mae Fah Luang's 39 bachelor
+  rows stay “ไม่ระบุในประกาศ” because its notice prints no track, so it has no figure; Nakhon Pathom Rajabhat's clause
+  3(1) covers both tracks without assigning its two plans (ก/ข) — kept out; 243 rows still name no faculty.
 - `99_ADMISSION_PLAN` is held by the research team (no period, duplicated rows): no admission figure is published.
 - Units reporting in one of the two semesters only (§2a): 129,460 and 150,523 students wait for a continuity crosswalk.
+  The owner approved it on 2026-12-03 as a new tab of unit pairs with evidence only (a split or a move waits for
+  confirmation and is never linked); the research team is building it.
+- Admission plans: the owner approved on 2026-12-03 a new tab for TCAS 2569 round 3 from the CUPT table (year, round,
+  institution, campus, programme, project and joint-admission codes, notice date per row); `99_ADMISSION_PLAN` stays
+  held. Nothing is published until the tab is read back and reviewed.
 - 2 rows of `31_DEMO_UNIT_SITES` without a campus site in the source; not shown.
 - Universities, units, sites and faculties have no English names in the master: they stay Thai on English pages.
 

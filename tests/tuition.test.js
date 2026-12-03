@@ -100,6 +100,10 @@ test('data/tuition.json: one grain, positional figures in order, every held amou
   // the readings that keep one grain are counted, so a reader of the build can see what each one left out
   // (scripts/build-tuition.py: a part of the fee beside the whole, a fee charged to a foreign student)
   assert.ok(Number.isInteger(raw.meta.counts.partRowsLeftOut) && Number.isInteger(raw.meta.counts.foreignRowsLeftOut));
+  // the payer comes from 07_FEES.student_fee_category by fee_observation_id, the notice's text catches the rest:
+  // the two readings are counted apart and add up to what was left out
+  assert.equal(raw.meta.payerTab, '07_FEES');
+  assert.equal(raw.meta.counts.foreignByCategory + raw.meta.counts.foreignByTextOnly, raw.meta.counts.foreignRowsLeftOut);
   assert.ok(raw.meta.counts.confirmedHigh >= 0 && /^[0-9a-f]{64}$/.test(raw.meta.tabSha256), 'built from a checked export');
 });
 

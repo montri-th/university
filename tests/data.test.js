@@ -52,6 +52,16 @@ test('sites: unique keys, points inside Thailand in a production district of the
   }
 });
 
+test('sites: every site has a production province (point, unit, roster or official label); the published area is an area, never the place', () => {
+  const {data, index, raw} = load();
+  for (const s of data.sites) assert.ok(index.provinceById.get(s.province), `${s.id}: province ${s.province}`);
+  // 29.official_area_label is “<place> | <area>”: the place is read for the province only, the address carries it on
+  // screen, so the panel never shows a ตำบล / อำเภอ / จังหวัด line under “เนื้อที่ที่เผยแพร่”
+  for (const s of data.sites) assert.ok(!/^(ตำบล|แขวง|อำเภอ|เขต|จังหวัด|กรุงเทพ)/.test(s.officialArea || ''), `${s.id}: ${s.officialArea}`);
+  assert.ok(data.sites.some(s => /^[\d,.]+ ไร่$/.test(s.officialArea)), 'a single published figure reaches the chip');
+  assert.equal(raw.meta.counts.sites, data.sites.length);
+});
+
 test('a site names its unit at most once and a unit has at most one site; every link says how it was made', () => {
   const {data} = load();
   const linked = data.sites.filter(s => s.unit);

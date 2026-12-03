@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "implementation-plan",
   "productId": "citymeter-university",
-  "productVersion": "0.1.15",
+  "productVersion": "0.1.16",
   "updatedOn": "2026-12-03",
   "architecture": {
     "runtime": "static site (GitHub Pages), ES modules with an import map, no build step; Node ≥ 20 for tests, Python 3 for data builds",
@@ -428,17 +428,17 @@
     },
     {
       "id": "B7",
-      "item": "Admission capacity per programme and round, once the research team lifts the HOLD on 99_ADMISSION_PLAN (period, de-duplication)",
-      "evidence": "research team status of 99_ADMISSION_PLAN"
+      "item": "Admission capacity per programme and round: the owner approved on 2026-12-03 a new tab for TCAS 2569 round 3 from the CUPT table (year, round, institution, campus, programme, project and joint codes, notice date per row); 99_ADMISSION_PLAN stays on HOLD",
+      "evidence": "research team status of the round-3 tab and of 99_ADMISSION_PLAN"
     },
     {
       "id": "B8",
-      "item": "A continuity crosswalk for academic units reporting in one of semester 2/2567 and 2/2568 only (129,460 and 150,523 students)",
+      "item": "A continuity crosswalk for academic units reporting in one of semester 2/2567 and 2/2568 only (129,460 and 150,523 students): approved by the owner on 2026-12-03 as a new tab of unit pairs with evidence; only confirmed pairs are ever linked, a split or a move waits",
       "evidence": "meta.trend.fromOnlyStudents, toOnlyStudents"
     },
     {
       "id": "B9",
-      "item": "Tuition: payer category as data, programme type for the 172 rows marked ไม่ระบุในประกาศ, Nakhon Pathom plans ก/ข, Northern College 150,000",
+      "item": "Tuition: Mae Fah Luang (39 bachelor rows, its notice prints no track), Nakhon Pathom plans ก/ข, 243 rows without a faculty name (payer category, Kalasin, RMUTI and Payap tracks, 346 faculty names and Northern College 150,000 were settled on 2026-12-03 and read in 0.1.16)",
       "evidence": "DATA_METHOD.md §12"
     }
   ]

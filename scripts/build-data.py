@@ -119,7 +119,7 @@ GEOM_ROLES = {  # 30_DEMO_GEOMETRY.feature_role → drawn as
 DEGREE = {'bachelor': 'ba', 'master': 'ma', 'doctorate': 'phd', 'master_or_graduate_certificate': 'ma',
           'doctorate_or_higher_graduate_certificate': 'phd', 'graduate_diploma': 'grad', 'higher_graduate_diploma': 'grad',
           'graduate_unspecified': 'grad'}
-EXCLUDED = ['04_SOURCE_CROSSWALK', '05_REVIEW_QUEUE', '06_DATA_DICTIONARY', '07_FEES (beyond the pilot fee links of 33)',
+EXCLUDED = ['04_SOURCE_CROSSWALK', '05_REVIEW_QUEUE', '06_DATA_DICTIONARY', '07_FEES (beyond the pilot fee links of 33; the payer category of the tuition rows is read, never published)',
             '09_HISTORY', '11_IDENTITIES', '12–14 programme tables', '15_RESEARCH_COVERAGE', '17/22 staff tables',
             '18/25 outcomes', '19_UNIT_PERIOD_STATS (beyond the students of each academic unit in semester 2 of 2567 and 2568)', '21_SOURCE_UNION', '23/24 CMU tables', '27_FEE_RESEARCH_LOG',
             '35_DEMO_REVIEW', '99_ADMISSION_PLAN', 'review notes, next actions, identity statuses, raw source locators',
@@ -168,6 +168,16 @@ def clean(s):
 
 def th_key(s):
     return re.sub(r'\s+', '', unicodedata.normalize('NFC', str(s or '')).replace('ํา', 'ำ'))
+
+
+def label_parts(label):
+    """29.official_area_label is “<the place> | <the area the university publishes>”: the place (ตำบล … อำเภอ … จังหวัด …)
+    and the area, each '' when absent. The place is read for the province only; the address column carries it on screen."""
+    parts = [clean(x) for x in str(label or '').split('|', 1)]
+    if len(parts) == 2:
+        return parts[0], parts[1]
+    one = parts[0]
+    return (one, '') if re.search(r'ตำบล|แขวง|อำเภอ|เขต|จังหวัด|กรุงเทพ', one) else ('', one)
 
 
 def whole(v):
@@ -363,6 +373,13 @@ def main():
         if not code:
             sys.exit(f'province name {name!r} is not a production province')
         return code
+
+    def label_province(place):
+        """The province an official label's place names (“… จังหวัด<name>” or กรุงเทพมหานคร), else ''."""
+        m = re.search(r'จังหวัด\s*([^\s|;,/()]+)', place or '')
+        if m:
+            return prov_by_name.get(th_key(m.group(1)), '')
+        return prov_by_name.get(th_key('กรุงเทพมหานคร'), '') if re.search(r'กรุงเทพมหานคร|กรุงเทพฯ', place or '') else ''
 
     # ---------- units (20 + 16 + 02) ----------
     ctx_rows = tabs['20_INSTITUTION_CONTEXTS']
@@ -624,20 +641,31 @@ def main():
             'key': sid, 'name': clean(r['site_name_th']), 'uni': uni_idx[uref], 'type': t, 'kind': clean(r['site_kind']),
             'lat': lat, 'lon': lon, 'coord': role, 'province': prov or '', 'district': dist or '',
             'extent': r['campus_geometry_id'] if extent_ok else '', 'address': clean(r['address']),
-            'officialArea': clean(r['official_area_label']), 'officialUrl': public_url(r['official_source_url']),
+            'officialArea': label_parts(r['official_area_label'])[1], 'officialUrl': public_url(r['official_source_url']),
             'checked': iso(r['checked_on']), 'unit': unit_idx[link[0]] if link else -1, 'link': link[1] if link else '',
             # the 2566 roster records the research team reviewed into this site: name and campus kind only (the
             # roster's official institution codes are not copied, meta.excludedFields)
             'roster': [{'name': clean(h['institution_name_raw']), 'campus': clean(h['campus_type_raw'])} for h in hist],
             'pilot': sid.startswith('PILOT-'),
         })
-    # a site without a point keeps its province from its unit or its roster records
+    # a site without a point keeps its province from its unit or its roster records, and then from the province its
+    # official label names (29.official_area_label: “ตำบล … อำเภอ … จังหวัด …”, the research team's reading of the
+    # university's page; 16 sites without a point were given one on 2026-12-03)
+    label_prov = {r['campus_site_id']: label_province(label_parts(r['official_area_label'])[0]) for r in site_rows}
+    checks['sitesProvinceFromLabel'] = []
     for s in sites:
         if not s['province']:
             if s['unit'] >= 0:
                 s['province'] = units[s['unit']]['province']
             elif s['roster']:
                 s['province'] = province_of(roster_by_rec[next(n for n in hist_by_site[s['key']])]['province_raw'])
+            elif label_prov[s['key']]:
+                s['province'] = label_prov[s['key']]
+                checks['sitesProvinceFromLabel'].append(s['key'])
+    # the label against the province the site has from its point or unit: reported, never applied
+    checks['siteLabelProvinceConflicts'] = [
+        {'site': s['key'], 'labelProvince': label_prov[s['key']], 'province': s['province']}
+        for s in sites if label_prov[s['key']] and s['province'] and label_prov[s['key']] != s['province']]
     checks['siteUnitProvinceConflicts'] = conflicts
     checks['sitesWithoutPoint'] = [s['key'] for s in sites if s['lat'] is None]
     checks['sitesWithoutProvince'] = [s['key'] for s in sites if not s['province']]
