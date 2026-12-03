@@ -120,19 +120,27 @@
   "siteFacultiesOutsideLinkedUnit": 249,
   "universitiesNotShown": 24,
   "trend": {
-   "academicUnits": 1518,
-   "prev": 1625648,
-   "cur": 1660773,
-   "fromOnlyStudents": 105493,
-   "toOnlyStudents": 125980,
+   "academicUnits": 1536,
+   "prev": 1631009,
+   "cur": 1669877,
+   "fromOnlyStudents": 100132,
+   "toOnlyStudents": 116876,
    "continuity": {
     "tab": "46_UNIT_CONTINUITY",
-    "pairs": 40,
-    "academicUnits": 40,
-    "prev": 23967,
-    "cur": 24543,
+    "pairs": 59,
+    "academicUnits": 58,
+    "splits": 2,
+    "prev": 29328,
+    "cur": 33647,
     "groupsWaiting": {
-     "review": 29
+     "review": 6,
+     "split across reporting units": 3
+    },
+    "partialMoves": {
+     "academicUnits": 0,
+     "prev": 0,
+     "cur": 0,
+     "movedTo": 0
     }
    }
   }
@@ -208,11 +216,11 @@
   "31_DEMO_UNIT_SITES FACSITE-W2REG-1d69bf5e166e24f6: no campus site in the source; not shown"
  ],
  "builtFrom": {
-  "export": "755a31021f9a63017cbcb23e7c310bd570b43bb05e32d39893ff7057d82e8483",
+  "export": "0034dbe716a839537e4c550d2b59b5b4f9367c1ceb64093b294f3a2f866b0a3b",
   "tabs": {
    "00_README": "5e79944d3e22a1a6",
    "01_UNIVERSITIES": "cd295bee69b9e0b4",
-   "02_ACADEMIC_UNITS": "87079f2e58f88feb",
+   "02_ACADEMIC_UNITS": "99e82b6df4f36b58",
    "03_CAMPUS_ROSTER": "659bf7b3b9922963",
    "08_QUALITY": "61a7c89afd295bb9",
    "10_SOURCES": "8f78a37643ce54ba",
@@ -220,7 +228,7 @@
    "20_INSTITUTION_CONTEXTS": "f354fd55bbef1f2a",
    "26_FEE_COVERAGE": "58d9fd00ff771335",
    "28_DEMO_READINESS": "db021d1fc539c9a9",
-   "29_DEMO_SITES": "791c534f1a2cca85",
+   "29_DEMO_SITES": "398e295f42a7e33b",
    "30_DEMO_GEOMETRY": "1291733e4cfb116e",
    "31_DEMO_UNIT_SITES": "7919f0f6ae623e8d",
    "32_DEMO_OFFERINGS": "7e2dab28167734c6",
@@ -232,7 +240,7 @@
    "39_FACULTY_SPATIAL_STATUS": "d914a362b1154288",
    "40_UNIVERSITY_COVERAGE": "2a97ad3de1b8594b",
    "19_UNIT_PERIOD_STATS": "aa899b10547008a9",
-   "46_UNIT_CONTINUITY": "add2f45d43ce42f4",
+   "46_UNIT_CONTINUITY": "0798fcd83e02f1cb",
    "LOGO_LIBRARY": "9492ea776be89207",
    "RETAIL_VENUE_LINKS": "0ffa8ba28aa9de72"
   }

@@ -3,8 +3,8 @@
   "schemaVersion": "1.5.0",
   "documentType": "implementation-plan",
   "productId": "citymeter-university",
-  "productVersion": "0.1.17",
-  "updatedOn": "2026-12-03",
+  "productVersion": "0.1.18",
+  "updatedOn": "2026-12-04",
   "architecture": {
     "runtime": "static site (GitHub Pages), ES modules with an import map, no build step; Node ≥ 20 for tests, Python 3 for data builds",
     "commands": {
@@ -428,13 +428,13 @@
     },
     {
       "id": "B7",
-      "item": "Admission seats per programme: 47_TCAS69_ROUND3 (TCAS 2569 round 3, 4,821 rows) is in the sheet; rows sharing one seat pool repeat its seats, so the owner approved on 2026-12-03 a seat_pool_id column — publish seats per faculty and per university once every pool is counted once; a province figure needs each row's reporting unit (institution_context_id), not the campus name; 99_ADMISSION_PLAN stays on HOLD",
-      "evidence": "research team status of the round-3 tab and of 99_ADMISSION_PLAN"
+      "item": "Admission seats: TCAS 2569 round 3 is published since 0.1.18 (each seat_pool_id once, placed by institution_context_id). Left: 32 rows without a pool (22 incomplete in the CUPT table, 8 of two joint codes whose seats disagree, 2 Silpakorn rows drawing on three pools), the seats of Ubon Ratchathani, Rajamangala Isan and Songkhla Rajabhat, which have no reporting unit in the 2568/2 file, and the other rounds; 99_ADMISSION_PLAN stays on HOLD",
+      "evidence": "data/admission.json meta.counts; DATA_METHOD.md §6c, §12"
     },
     {
       "id": "B8",
-      "item": "Continuity of academic units (46_UNIT_CONTINUITY): 40 confirmed pairs read since 0.1.17 (coverage 92% → 93%); the research team confirmed 70 pairs in 63 groups in its second pass — read them with the next export, and teach the build to read a confirmed split at the reporting-unit level",
-      "evidence": "meta.trend.fromOnlyStudents, toOnlyStudents"
+      "item": "Continuity of academic units (46_UNIT_CONTINUITY): 0.1.18 reads 70 confirmed pairs in 63 groups (58 academic units, 2 splits inside one reporting unit; 3 splits across reporting units wait) and the build reads partial_move. Left: the research team records the partial moves (Suan Sunandha to Nakhon Pathom and Samut Songkhram, Assumption to Suvarnabhumi) and settles 6 groups under review; then the next export",
+      "evidence": "meta.trend.continuity, fromOnlyStudents, toOnlyStudents"
     },
     {
       "id": "B9",

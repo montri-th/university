@@ -24,6 +24,7 @@ import {cueMarkup} from './cues.js';
 import {actionBar} from './ask.js';
 import {tuitionAxisHTML, tuitionBandHTML, tuitionFacultiesHTML, tuitionRank, priceFill, axisPos, baht} from './tuition.js';
 import {changeBarsHTML, changeHeadlineHTML, largestChanges, pctText, peopleText, arrowOf} from './trend.js';
+import {admissionUniversityHTML, admissionProvinceHTML, admissionNationalHTML, admissionSource} from './admission.js';
 
 const NUMBER = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -77,10 +78,10 @@ const typeName = t => t?.th || '';
  * `data-prov`, its word for screen readers), then the method link. The 2566 roster, OpenStreetMap, the universities'
  * own pages, rail and terrain join the source part when the view shows them.
  */
-export function provenance(ctx = {}, boundary = '', {students = true, roster = false, osm = false, official = false, rail = false, terrain = false} = {}) {
+export function provenance(ctx = {}, boundary = '', {students = true, roster = false, osm = false, official = false, rail = false, terrain = false, admission = false} = {}) {
   const meta = ctx.meta || {};
   const sources = [students ? `แฟ้มนักศึกษา อว. ${meta.period?.label || '2568/2'}` : '', roster ? 'ทะเบียนสถานศึกษา อว. 2566' : '',
-    official ? 'เว็บไซต์มหาวิทยาลัย' : '', osm ? 'OpenStreetMap' : '',
+    official ? 'เว็บไซต์มหาวิทยาลัย' : '', admission ? admissionSource(ctx.admission?.meta) : '', osm ? 'OpenStreetMap' : '',
     rail ? `CityMETER Transit ${thaiDate(meta.context?.rail?.asOf || '')}`.trim() : '',
     terrain ? `SRTM 30 ม. (2543)${ctx.osmDate ? ` · OSM ${thaiDate(ctx.osmDate)}` : ''}` : ''].filter(Boolean);
   return `<p class="hint panel-foot provenance"><span class="prov-part" data-prov="dataset">${pic('dataset')}<span class="sr-only">ชุดข้อมูล </span>CityMETER University</span> <span class="prov-part" data-prov="source"><span class="sr-only">แหล่ง</span>จาก ${esc(sources.join(' · '))}</span><span class="prov-part" data-prov="date">${pic('date')}<span class="sr-only">ตรวจ </span>${esc(thaiDate(meta.checkedOn || ''))}</span><span class="prov-part" data-prov="boundary">${pic('area')}<span class="sr-only">ขอบเขต </span>${esc(boundary)}</span><span class="prov-part prov-method"><a href="${METHOD_URL}" target="_blank" rel="noopener">วิธีนับ</a></span></p>`;
@@ -425,15 +426,18 @@ export function renderOverview({insight, overview, focusMode = 'auto', fillOf = 
   const place = province ? provinceName(province) : 'ประเทศไทย';
   const fees = province ? tuitionCompareHTML(overview.universities, ctx)
     : ctx.tuition?.withBand ? `<p class="fact-line">${pic('fee', 'fact-icon')}${tuitionScope(ctx)}</p>` : '';
+  // TCAS 2569 round-3 seats (js/admission.js): a province lists the universities placed wholly in it; the country, one line
+  const seats = province ? admissionProvinceHTML(overview.universities, ctx.admission, {province}) : admissionNationalHTML(ctx.admission);
   const trend = trendOverviewSection(overview.trend, {province, onMap: change});
+  const prov = provenance(ctx, `${place} · จังหวัดตามหน่วยรายงาน`, {roster: overview.sites.count > 0, rail: overview.stations?.length > 0, admission: Boolean(seats)});
   if (change) {
-    return `${aha}${trend}${metrics}${siteFacts(overview.sites, province)}${fees}${sitesHere}${stationBlock(overview.stations)}
+    return `${aha}${trend}${metrics}${siteFacts(overview.sites, province)}${fees}${seats}${sitesHere}${stationBlock(overview.stations)}
     ${actionBar({kind: 'overview', province: province ? place : ''})}
-    ${provenance(ctx, `${place} · จังหวัดตามหน่วยรายงาน`, {roster: overview.sites.count > 0, rail: overview.stations?.length > 0})}`;
+    ${prov}`;
   }
-  return `${aha}${metrics}${rank}${trend}${siteFacts(overview.sites, province)}${fees}${ranking}${types}${levels}${sitesHere}${stationBlock(overview.stations)}
+  return `${aha}${metrics}${rank}${trend}${siteFacts(overview.sites, province)}${fees}${seats}${ranking}${types}${levels}${sitesHere}${stationBlock(overview.stations)}
     ${actionBar({kind: 'overview', province: province ? place : ''})}
-    ${provenance(ctx, `${place} · จังหวัดตามหน่วยรายงาน`, {roster: overview.sites.count > 0, rail: overview.stations?.length > 0})}`;
+    ${prov}`;
 }
 
 /* ---------- Site ---------- */
@@ -589,6 +593,7 @@ export function renderUniversity(p, ctx = {}) {
   const units = p.units.length ? `<section class="panel-section"><div class="section-heading">${heading('aff', 'หน่วยรายงาน')}<span class="hint">${num(p.units.length)} หน่วย</span></div>${unitList(p.units.slice(0, 20))}
     ${p.units.length > 20 ? `<p class="hint">อีก ${num(p.units.length - 20)} หน่วย</p>` : ''}</section>` : '';
   const sites = p.sites.length ? `<section class="panel-section"><div class="section-heading">${heading('maps', 'วิทยาเขตบนแผนที่')}<span class="hint">${num(p.sites.length)} แห่ง</span></div>${siteList(p.sites, {showProvince: true})}</section>` : '';
+  const seats = admissionUniversityHTML(ctx.admission?.byUni?.get(u.id), {meta: ctx.admission?.meta, series: u.series, nameOf: provinceName});
   return `<section class="detail-head store">
       <button type="button" class="btn quiet back" data-action="back">กลับ</button>
       <div class="identity"><span class="identity-cue">${cueMarkup(u.series)}</span><div>
@@ -601,10 +606,11 @@ export function renderUniversity(p, ctx = {}) {
     </section>
     ${s.students ? `<section class="panel-section"><div class="section-heading">${heading('level', 'ระดับ')}<span class="hint">คน</span></div>${levelBars({ba: s.ba, ma: s.ma, phd: s.phd, other: s.other, total: s.students})}</section>` : ''}
     ${tuitionSection(u.id, ctx)}
+    ${seats}
     ${trendProfileSection(p.trend)}
     ${units}${sites}
     ${p.quality === null && u.qualityObs ? '<p class="hint">กำลังโหลดการรับรองคุณภาพ</p>' : qualitySection(p.quality)}
-    ${provenance(ctx, `${u.name} · ทุกหน่วยรายงาน`, {students: true, roster: p.sites.some(x => x.roster.length), official: Boolean(p.fees?.observations || p.quality?.length), osm: p.sites.some(x => x.extent >= 0)})}`;
+    ${provenance(ctx, `${u.name} · ทุกหน่วยรายงาน`, {students: true, roster: p.sites.some(x => x.roster.length), official: Boolean(p.fees?.observations || p.quality?.length), osm: p.sites.some(x => x.extent >= 0), admission: Boolean(seats)})}`;
 }
 
 /* ---------- Reporting unit ---------- */

@@ -172,6 +172,18 @@ export const byChange = (a, b) => order(b.change) - order(a.change);
 /** Sort key: measured changes by percentage, then small bases by people (they never outrank a measured change). */
 function order(c) { return c.state === 'measured' ? c.pct : c.state === 'small_base' ? -1e6 + (c.delta || 0) / 1e6 : -2e6; }
 
+/**
+ * Pure: a unit's faculties for the trend, with each confirmed split (`unit.groups`, 46_UNIT_CONTINUITY) as one more row
+ * — its new faculties together (“A + B”) against the faculty they continue. The parts keep no figure of their own.
+ */
+export function trendFaculties(unit) {
+  const fs = unit?.faculties || [];
+  return [...fs, ...(unit?.groups || []).map(g => {
+    const parts = g.faculties.map(i => fs[i]).filter(Boolean);
+    return {name: parts.map(f => f.name).join(' + '), students: parts.reduce((n, f) => n + f.students, 0), prev: g.prev, group: true};
+  })];
+}
+
 /** Pure: the trend of a set of faculties ({name, students, prev}) — faculties reporting in both semesters only. */
 export function facultyTrend(faculties, {unitLabel = null} = {}) {
   return (faculties || []).filter(f => f.prev > 0).map(f => ({

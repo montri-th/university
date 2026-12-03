@@ -187,6 +187,8 @@ export function decodeDataset(json, index = null) {
       programmes: U.programmes[i], prev: U.prev?.[i] || 0, cur: U.cur?.[i] || 0,
       // prev: students of the same academic unit in 2567/2, or null when it does not report in both semesters
       faculties: (U.faculties[i] || []).map(([name, students, male, female, programmes, kind, prev = null]) => ({name, students, male, female, programmes, kind, prev})),
+      // a confirmed split (46_UNIT_CONTINUITY): these faculties together against the one they continue, in 2567/2
+      groups: (U.groups?.[i] || []).map(([faculties, prev]) => ({faculties, prev})),
       site: null};
     u.search = lower([u.name, uni.name, provinceName(province), provinceEn(province)].join(' '));
     uni.units.push(u);

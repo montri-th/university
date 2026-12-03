@@ -1,10 +1,10 @@
 # CityMETER · University — data and method
 
 How `data/universities.json` and `data/campus.json` are built, what one row and one figure mean, and what the demo
-never claims. Every number below is a snapshot of release 0.1.17 (built 2026-12-03 from the research master as the
-owner exported it a third time that day, after the research team added the continuity tab; §2a was re-read then, §5,
-§6b and the site counts on the second export of that day, and the earlier sections keep the figures of the release that
-wrote them where nothing changed). The page computes everything from the data at run time, so these are
+never claims. Every number below is a snapshot of release 0.1.18 (built 2026-12-04 from the research master as the
+owner exported it that night, after the research team's continuity pass and its seat pools and reporting units for
+round 3; §2a and §6c were read then, §5, §6b and the site counts on the second export of 2026-12-03, and the earlier
+sections keep the figures of the release that wrote them where nothing changed). The page computes everything from the data at run time, so these are
 fixtures, not constants.
 
 ## วิธีนับ — อ่านตัวเลขในหน้าอย่างไร
@@ -34,7 +34,7 @@ fixtures, not constants.
 
 | Input | What it is | Published here? |
 |---|---|---|
-| Research master “CityMETER University & Faculty Thailand — Research Master 2026-10-31” | The research team's Google Sheet (registry `research.TH.university`). Release 0.1.17 reads the owner's third .xlsx export of 2026-12-03 (the sheet last modified 2026-12-03 04:02 UTC; SHA-256 `755a3102…8483`, 37,350,811 bytes); every tab converted to CSV with exact cell values (`scripts/xlsx-to-csv.py`; 53 tabs, each tab's SHA-256 in `meta.tabs`). Against the second export of that day (`672bf7bd…8d1a`, read by 0.1.16) two tabs are new and nothing else changed: `46_UNIT_CONTINUITY` (§2a) and `47_TCAS69_ROUND3` (held, §12); against the first (`b77545cc…8905`, read by 0.1.14 and 0.1.15) `07_FEES`, `29_DEMO_SITES` and `42_TUITION_TIERS` changed in the second. 25 tabs are read by `scripts/build-data.py#TABS` and two by `scripts/build-tuition.py` (`42_TUITION_TIERS`, and `07_FEES` for the payer category of those rows only). Release 0.1.2 read the export of 2026-11-12 08:18 (`2ab7cda4…f017`), taken after the Chula pilot (§6a). | No: neither the sheet, its address, its export nor its cells. Only the fields below, per record. |
+| Research master “CityMETER University & Faculty Thailand — Research Master 2026-10-31” | The research team's Google Sheet (registry `research.TH.university`). Release 0.1.18 reads the owner's .xlsx export of 2026-12-04 (the sheet last modified 2026-12-03 17:10 UTC; SHA-256 `0034dbe7…0a3b`, 37,434,391 bytes); every tab converted to CSV with exact cell values (`scripts/xlsx-to-csv.py`; 54 tabs, each tab's SHA-256 in `meta.tabs`). Against the third export of 2026-12-03 (`755a3102…8483`, read by 0.1.17): `46_UNIT_CONTINUITY` holds the research team's second pass (§2a); `47_TCAS69_ROUND3` gained `seat_pool_id` and `institution_context_id`, longer notes on 434 rows and, on four Suranaree rows the table leaves blank, the seats of their joint-admission pool from the CUPT PDF (§6c); and another job of that evening (“CV-SHEET-A”, logged in a new tab `99_CHANGE_LOG`) added two empty tracking columns, `row_updated_at` and `row_change_id`, to `02_ACADEMIC_UNITS` and `29_DEMO_SITES` — no value of those tabs changed, and the build reads them by header. 25 tabs are read by `scripts/build-data.py#TABS`, two by `scripts/build-tuition.py` (`42_TUITION_TIERS`, and `07_FEES` for the payer category of those rows only) and one by `scripts/build-admission.py` (`47_TCAS69_ROUND3`). Earlier releases: 0.1.16 the second export of 2026-12-03 (`672bf7bd…8d1a`), 0.1.14 and 0.1.15 the first (`b77545cc…8905`). Release 0.1.2 read the export of 2026-11-12 08:18 (`2ab7cda4…f017`), taken after the Chula pilot (§6a). | No: neither the sheet, its address, its export nor its cells. Only the fields below, per record. |
 | MHESI student file 2568/2 | `https://info.mhesi.go.th/open_data/univ_std_11_01_2568_2.csv` (SHA-256 `2decc2b3…2922`, checked 2026-10-31), summed by the research team per reporting unit in `20_INSTITUTION_CONTEXTS` and per unit · faculty · level in `16_ENROLMENT`. | Students per unit, level, faculty and sex, as the file reports them. |
 | MHESI institution roster 2566 | `https://data.mhesi.go.th/…/univ_uni_11_01_2566.xlsx` (SHA-256 `5d18193c…4582`, checked 2026-10-31), in `03_CAMPUS_ROSTER`. | Names, campus labels and candidate points. Not the official institution codes (UNIV_ID). |
 | Universities' own pages | Official URLs, faculties, programme and fee announcements (`32_DEMO_OFFERINGS`, `33_DEMO_FEE_LINKS`), quality pages (`08_QUALITY`), published areas, as the research team recorded them with their public links. | Yes, with the link of each page. |
@@ -66,18 +66,27 @@ per academic unit per period, `academic_unit_context_id`, all study years combin
   with the unit it continues when the research team confirmed the pair from the programmes the two share or an
   official document (a renamed faculty, a new reporting code, a move; the owner's decision of 2026-12-03: a new tab,
   pairs with evidence only). Pairs are grouped by the units they connect, and a group is read only when every pair in it
-  is confirmed and it ends in one academic unit of 2568/2 — that unit's 2567/2 figure is the sum of the units it
-  continues. A split cannot be given to one faculty and waits, and so does a group with a pair still under review; a
-  confirmed pair whose units do not report the way it says stops the build (`scripts/build-data.py#continuity`). The
-  third export of 2026-12-03 holds 72 pairs: 40 confirmed (renamed 20, new code 20), read; 32 under review in 29
-  groups, waiting (`meta.trend.continuity`).
-- **Coverage**: 1,518 academic units are compared (1,478 + 40): 1,625,648 students in 2567/2, 1,660,773 in 2568/2.
-  Units in one period only, and not continued, hold 105,493 (2567/2 only) and 125,980 (2568/2 only) students; they move
-  neither side, and every headline says what share of today's students the comparison covers (93% nationally; 92%
-  before the continuity pairs).
+  is confirmed. One that ends in one academic unit of 2568/2 gives that unit a 2567/2 figure: the sum of the units it
+  continues. A split (0.1.18) cannot be given to one faculty: its new units are compared together, as one row “A + B”,
+  where they sit in one reporting unit (`units.groups`), and wait when they sit in several. A confirmed pair whose units
+  do not report the way it says stops the build (`scripts/build-data.py#continuity`). The export of 2026-12-04 holds 76
+  pairs: 70 confirmed in 63 groups — 58 academic units continued one to one or by a merge, 2 splits read, 3 splits
+  across reporting units waiting — and 6 groups under review (`meta.trend.continuity`).
+- **Partial moves** (0.1.18, ready, none confirmed yet): a faculty that keeps its academic unit but moves part of its
+  students to a new unit in 2568/2 — often another reporting unit, another campus or province — is no longer the same
+  unit on both sides; a move the research team confirms (relation `partial_move`) takes it out of the comparison in
+  both semesters (`scripts/build-data.py#partial_moves`). The two clearest cases are Suan Sunandha (its logistics
+  college in the Bangkok unit 2,579 → 4 students while its Nakhon Pathom unit reports a logistics college of 1,957;
+  seven more of its faculties and colleges report new units in Nakhon Pathom and Samut Songkhram) and Assumption
+  (business administration 3,225 → 53 while its Suvarnabhumi unit reports one of 3,175); the research team is recording
+  them.
+- **Coverage**: 1,536 academic units are compared (1,478 + 58), and 2 splits: 1,631,009 students in 2567/2, 1,669,877 in
+  2568/2. Units in one period only, and not continued, hold 100,132 (2567/2 only) and 116,876 (2568/2 only) students;
+  they move neither side, and every headline says what share of today's students the comparison covers (93% nationally;
+  92% before the continuity pairs).
 - **Reconciliation**: the 2568/2 figure of every faculty in tab 19 equals its `02_ACADEMIC_UNITS` figure, or the build
-  stops; a reporting unit's `prev`/`cur` are the sums of its matched and continued faculties, and the national totals
-  equal the matched academic units plus the continued ones (`tests/trend.test.js`).
+  stops; a reporting unit's `prev`/`cur` are the sums of its matched and continued faculties and its splits, and the
+  national totals equal the matched academic units plus the continued ones (`tests/trend.test.js`).
 - **Aggregation**: a university, a province, a type adds the matched faculties' sums of its units — never an average of
   percentages, never a unit's change carried into a place it does not report in.
 - **States** (LDS EVID-05): *measured* · *small base* (fewer than 1,000 matched students in 2567/2 for a province, a
@@ -93,10 +102,12 @@ per academic unit per period, `academic_unit_context_id`, all study years combin
   nationally, how many comparable provinces fell and the ones that lost the most students in the same units (at most
   three, never through a tie); in a province, its own change and the universities that moved the most. The students'
   ranking, types and levels stay in the students' views, where the map reads them.
-- **Snapshot (2567/2 → 2568/2, 0.1.17)**: +2.2% (+35,125) nationally; 14 of 53 comparable provinces fell; Bangkok −1.5%
-  (−10,996, the largest fall in people), then Phayao −934 and Samut Prakan −487; by type, autonomous public universities
-  +5.8% and the two open-admission universities −3.6%. Before the continuity pairs (0.1.14–0.1.16): +2.2% (+34,549),
-  Bangkok −1.6% (−11,244).
+- **Snapshot (2567/2 → 2568/2, 0.1.18)**: +2.4% (+38,868) nationally; 14 of 53 comparable provinces fell; Bangkok −1.5%
+  (−10,657, the largest fall in people), then Phayao −934 and Samut Prakan −487; by type, autonomous public universities
+  +5.8% and the two open-admission universities −3.6%. Bangkok's fall holds Suan Sunandha (−9,201) and Assumption
+  (−3,803), whose faculties moved part of their students to units in other provinces (above): the rest of Bangkok's
+  compared units add 2,347 students — read the figure with the partial moves in mind until they are recorded.
+  Earlier: 0.1.17 +2.2% (+35,125), Bangkok −10,996; 0.1.14–0.1.16 +2.2% (+34,549), Bangkok −11,244.
 
 ## 3. Province membership
 
@@ -196,6 +207,40 @@ A second, separate reading of fees, at its own grain, from the tab the research 
   intention, is a different measure this product does not publish).
 - **Not published**: the institutions' own notices, their addresses and the research sheet; the per-faculty join key.
 
+## 6c. Seats in TCAS 2569 round 3 (`47_TCAS69_ROUND3`, `scripts/build-admission.py`, `js/admission.js`)
+
+The owner's decisions of 2026-12-03: a new tab for TCAS 2569 round 3 from the CUPT table; seats shown in the
+university's and the province's panels, not on the map; a `seat_pool_id` column so that seats shared by several rows
+are counted once.
+
+- **Source**: the CUPT table of TCAS69 round 3, the revision of 2026-06-10 (`https://assets.mytcas.com/69/TCAS69-R3-MinMax-10June26.xlsx`),
+  transcribed by the research team on 2026-12-03, one row per institution · campus · programme code · project code, with
+  the seats the table states for the row (sub-majors added once per joint-admission code inside a project, the tab's
+  own header note).
+- **Pools**: rows of one programme split by score criteria, or tied by one joint-admission code across projects, print
+  the same pool's seats on every row — Chulalongkorn's arts programme prints 209 on seven rows of joint code 2231: 209
+  seats, not 1,463. The research team marks every row with the pool it draws on (`seat_pool_id`); the build counts each
+  pool once, stops when a pool's rows state different seats or a pool crosses institutions, and leaves out of every
+  figure a row the team could not place (an empty `seat_pool_id`), counting it apart. A pool's seats belong to its
+  faculty when its rows name one faculty, else to “หลายคณะร่วมกัน”.
+- **Province**: the table names a campus, not a reporting unit, so nothing is placed by a campus name. The research team
+  gives each row the reporting unit of the student file that reports that campus (`institution_context_id`, the
+  owner's decision of 2026-12-04; 4,521 of 4,821 rows); a pool is placed in the province of its rows' units when they
+  lie in one, and a pool with a row without a unit, or with units in several provinces, stays with its university
+  (`pv`, `up` in `data/admission.json`). A unit that is not the row's university's stops the build.
+- **Figures**: a university's seats, the programmes (campus · programme code) it offers in the round, its seats by the
+  province of its reporting units and one bar per faculty the table names; a province's universities with the seats
+  placed in it; the country, one line. 0.1.18: 155,381 seats in 4,307 pools at 76 institutions of the file (adding
+  every row, the consortium's and an institution outside the file included, would give 174,618), 151,772 placed in a
+  province and 3,609 not (182 pools: Ubon Ratchathani, Rajamangala Isan and Songkhla Rajabhat have no reporting unit
+  in the 2568/2 file; one Kasem Bundit row has none; one Mae Jo pool of 150 seats draws on units in two provinces);
+  Kasetsart 11,943 (Bangkok 5,251 · Chon Buri 2,672 · Nakhon Pathom 2,590 · Sakon Nakhon 1,430); Bangkok 52,116 placed
+  seats, then Pathum Thani 13,668 and Chiang Mai 8,700.
+- **What a figure is not**: the year's admissions (rounds 1, 2 and 4 are not in the tab), the students who will enrol,
+  a capacity, a demand, or a share of the students in the file — seats are never divided by students. A consortium's
+  joint admission with no single institution (the medical schools' กสพท.) and an institution outside the file are
+  counted in `meta.counts` only.
+
 ## 6a. The Chula pilot in the research master (2026-11-12)
 
 The owner approved it at 07:56 (“ทำ pilot ที่จุฬาฯ”) after asking whether the faculties' own web pages could place them. Written into the research master itself, in place (tabs 10, 30, 31, 39; header map and row ids checked first, every block read back, then confirmed cell by cell in the next export: only the intended cells differ) — the demo reads it from that export, as always; nothing is patched in `data/`.
@@ -262,17 +307,17 @@ Owner 2026-11-12 07:31, VERBATIM: “ในต่างจังหวัดท�
   RMUTI's 5 and Payap's 36 rows, faculty names of 346 rows, Northern College confirmed): Mae Fah Luang's 39 bachelor
   rows stay “ไม่ระบุในประกาศ” because its notice prints no track, so it has no figure; Nakhon Pathom Rajabhat's clause
   3(1) covers both tracks without assigning its two plans (ก/ข) — kept out; 243 rows still name no faculty.
-- `99_ADMISSION_PLAN` is held by the research team (no period, duplicated rows): no admission figure is published.
-- Units reporting in one of the two semesters only (§2a): 105,493 and 125,980 students are not continued yet. The
-  research team's second pass of 2026-12-03 (after this export) confirmed 26 of the 32 pairs under review and added 4 to
-  complete splits and merges (70 confirmed in 63 groups); they enter with the next export, a split once the build reads
-  it. Large single-unit falls may be reorganisations rather than fewer students — Assumption's communication arts
-  moving to its Suvarnabhumi unit is one of the six pairs still unconfirmed.
-- Admission plans: `47_TCAS69_ROUND3` (4,821 rows, 76 institutions of the file, CUPT table of 2026-06-10) is held. Its
-  seats cannot be added row by row: rows of one programme split by score criteria or by a joint-admission code share
-  one pool (Chulalongkorn's arts programme prints 209 on seven rows of joint code 2231 — 209 seats, not 1,463), so the
-  sum of every row (171,836) overstates. The owner approved on 2026-12-03 a `seat_pool_id` column in that tab; a seat
-  figure is published once each pool can be counted once. `99_ADMISSION_PLAN` stays held.
+- `99_ADMISSION_PLAN` is held by the research team (no period, duplicated rows); the only admission figure published is
+  round 3's seats from tab 47 (§6c).
+- Units reporting in one of the two semesters only (§2a): 100,132 and 116,876 students are not continued yet; 6 groups
+  under review and 3 splits across reporting units wait. Partial moves (Suan Sunandha, Assumption and any other
+  faculty that kept its unit but moved part of its students) are being recorded by the research team (§2a).
+- Round-3 seats (§6c): 32 rows without a pool (22 the table leaves incomplete, 8 of two joint codes whose seats
+  disagree at Mahidol and Suranaree, 2 Silpakorn rows that draw on three pools at once) and 183 rows without a reporting
+  unit (Rajamangala Isan, Songkhla Rajabhat and Ubon Ratchathani have no unit in the 2568/2 file; one Kasem Bundit row);
+  one Mae Jo pool (political science, Phrae and Chumphon, 150 seats) stays with its university.
+- `02_ACADEMIC_UNITS` and `29_DEMO_SITES` carry two tracking columns of the CV-SHEET-A job (`row_updated_at`,
+  `row_change_id`, empty in the export of 2026-12-04); the build reads neither and publishes neither.
 - 2 rows of `31_DEMO_UNIT_SITES` without a campus site in the source; not shown.
 - Universities, units, sites and faculties have no English names in the master: they stay Thai on English pages.
 
@@ -290,6 +335,10 @@ python3 -I scripts/build-data.py --tabs <tabs-dir> --xlsx <export.xlsx> \
   --index data/area-index.json --frames <montri-th/school@793da70>/data/frames --units data/building-units \
   --transit <montri-th/transit checkout> --shopping <montri-th/shoppingcenter checkout> \
   --read-on <YYYY-MM-DD> --sheet-modified <the sheet's modifiedTime> --out data --assets assets
+# 3. data/admission.json — tab 47_TCAS69_ROUND3 of the same export (needs the data/universities.json of step 2: the
+#    reporting units place the pools; stops on a pool that states two figures, crosses institutions or names a unit of
+#    another university)
+python3 -I scripts/build-admission.py --tabs <tabs-dir> --checked <YYYY-MM-DD>
 ```
 
 Rebuilt on 2026-11-12 from the same inputs, the three data files equalled the earlier build of that day apart from the sheet's address, which the build no longer writes, and the 15 logos were byte-identical; the shipped files are that rebuild. `scripts/xlsx-to-csv.py` reproduced the SHA-256 of all 43 tabs.

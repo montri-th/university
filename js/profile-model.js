@@ -7,7 +7,7 @@
  * people on a campus or in a building. Distances are straight lines between reference points.
  */
 import {summarize, typeMixOf, siteTypeMixOf, provinceTotals, universitiesOf, unitValue, distanceM, hasPoint, siteOrder, unitOrder} from './model.js';
-import {buildTrend, sumChange, changeOf, facultyTrend} from './trend.js';
+import {buildTrend, sumChange, changeOf, facultyTrend, trendFaculties} from './trend.js';
 
 const COLLATOR = new Intl.Collator('th');
 /** A station's radius: the sites whose reference point lies within it (straight line). */
@@ -133,7 +133,7 @@ export function buildUniversityProfile(uni, {campus = null, metric = 'students'}
   const many = units.length > 1;
   const trend = {total, coverage: summary.students > 0 ? total.cur / summary.students : null,
     units: many ? units.map(u => ({id: u.id, label: u.name, change: changeOf(u.prev, u.cur)})).filter(r => r.change.state !== 'no_data') : [],
-    faculties: facultyTrend(units.flatMap(u => u.faculties.map(f => ({...f, unitName: u.name}))), {unitLabel: many ? f => f.unitName : null})};
+    faculties: facultyTrend(units.flatMap(u => trendFaculties(u).map(f => ({...f, unitName: u.name}))), {unitLabel: many ? f => f.unitName : null})};
   return {uni, units, sites: [...uni.sites].sort(siteOrder), provinces, summary, metric, trend,
     quality: campus ? campus.quality.get(uni.index) || [] : null, fees: uni.fees, campusLoaded: Boolean(campus)};
 }
@@ -142,7 +142,7 @@ export function buildUnitProfile(unit) {
   const faculties = [...unit.faculties].sort((a, b) => b.students - a.students || COLLATOR.compare(a.name, b.name));
   const total = changeOf(unit.prev, unit.cur);
   return {unit, uni: unit.uni, site: unit.site, faculties,
-    trend: {total, coverage: unit.students > 0 ? unit.cur / unit.students : null, faculties: facultyTrend(unit.faculties)},
+    trend: {total, coverage: unit.students > 0 ? unit.cur / unit.students : null, faculties: facultyTrend(trendFaculties(unit))},
     levels: {ba: unit.ba, ma: unit.ma, phd: unit.phd, other: unit.other, total: unit.students},
     others: unit.uni.units.filter(u => u !== unit)};
 }

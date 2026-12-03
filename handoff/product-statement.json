@@ -3,8 +3,8 @@
   "schemaVersion": "1.5.0",
   "documentType": "product-statement",
   "productId": "citymeter-university",
-  "productVersion": "0.1.17",
-  "updatedOn": "2026-12-03",
+  "productVersion": "0.1.18",
+  "updatedOn": "2026-12-04",
   "dataset_id": "research.TH.university",
   "datasetGroup": "Living",
   "productionDatasetCode": null,
@@ -129,24 +129,26 @@
     "no English names for universities, units, campuses or faculties in the master",
     "reuse terms of the logos are not established in the source",
     "research follow-ups in DATA_METHOD.md §12 (2 site/unit province conflicts kept as the file reports them, 9 roster points in another province)",
-    "the enrolment change compares academic units reporting in semester 2 of both 2567 and 2568, and since 0.1.17 a unit the research team confirmed another continues (46_UNIT_CONTINUITY; 93% of today's students); a unit that changed its reporting name without a confirmed pair, or that split, moves neither side",
-    "published tuition covers 37 of 173 institutions, bachelor's regular track charged to a Thai student; admission seats (TCAS 2569 round 3, 47_TCAS69_ROUND3) are held until each shared seat pool can be counted once"
+    "the enrolment change compares academic units reporting in semester 2 of both 2567 and 2568, and since 0.1.17 a unit the research team confirmed another continues (46_UNIT_CONTINUITY; 0.1.18: 58 academic units and 2 splits inside one reporting unit, 93% of today’s students); a unit that changed its reporting without a confirmed pair, a split across reporting units and a faculty that moved part of its students (partial_move, being recorded: Suan Sunandha, Assumption) are read as they report, which lowers Bangkok’s figure",
+    "published tuition covers 37 of 173 institutions, bachelor’s regular track charged to a Thai student; admission is TCAS 2569 round 3 only (CUPT table of 2026-06-10, each shared pool once; 3,609 of 155,381 seats have no province: three universities without a reporting unit in the 2568/2 file, one row without a unit, one pool across two provinces)"
   ],
   "claimBoundary": {
     "canSay": [
       "N% of the students the file reports are in these provinces (numerator, denominator)",
       "this campus is linked to that reporting unit, by this rule",
       "the university announces these fee lines for this programme",
-      "this campus lies N m (straight line) from that operating station"
+      "this campus lies N m (straight line) from that operating station",
+      "this university offers N seats in TCAS 2569 round 3 (CUPT table, each shared pool once), M of them at its reporting units in this province"
     ],
     "cannotSay": [
       "how many students study on a campus or live in a province",
-      "unique persons, demand, seats, enrolment rates, market size",
+      "unique persons, demand, the year’s admissions or a capacity, enrolment rates, market size",
       "that a programme admits students this year",
       "the cost of a degree, a price level or a fee comparison",
       "a quality rank",
       "a legal campus boundary or land size",
-      "walking time or catchment"
+      "walking time or catchment",
+      "seats divided by students, or set as a share of them"
     ]
   },
   "hypotheses_to_validate": [

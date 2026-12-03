@@ -399,6 +399,10 @@ export default {
     'เนื้อที่ตามที่มหาวิทยาลัยเผยแพร่': 'Area as the university publishes it',
     'เนื้อที่ที่เผยแพร่': 'Published area',
     'จาก': 'from',
+    'ที่นั่ง': 'seats',
+    'ตามจังหวัดของหน่วยรายงาน': 'By the province of the reporting unit',
+    'ยังไม่ระบุจังหวัด': 'Province not yet given',
+
     'เลือกอาคาร': 'Building selected',
     // Rail line labels (the Thai short names of the lines, as CityMETER Transit writes them)
     'สุขุมวิท': 'Sukhumvit',
@@ -419,7 +423,7 @@ export default {
   },
   contexts: [
     // A unit after a bold number (js/panel.js valueText, nw(…)): "1 student", "12,345 students".
-    ['.nowrap', {'คน': bold('student', 'students'), 'หน่วย': bold('unit', 'units'), 'รายการ': bold('line', 'lines')}],
+    ['.nowrap', {'คน': bold('student', 'students'), 'หน่วย': bold('unit', 'units'), 'รายการ': bold('line', 'lines'), 'ที่นั่ง': bold('seat', 'seats')}],
     // A tile's label under its number (js/panel.js#metricTile): "77 provinces", "1 campus".
     ['.metric > span:not([class])', {
       'นักศึกษา': count('student', 'students'), 'หน่วยรายงาน': count('reporting unit', 'reporting units'),
@@ -476,6 +480,15 @@ export default {
     [re(`ดูค่าเทอมทุกคณะ ${N} คณะ`), (m, t) => `See tuition for all ${plural(t, m[1], 'faculty', 'faculties')}`],
     [re(`ประกาศที่เก็บได้ ${N} รายการ ยังไม่มียอดต่อภาคของ ป.ตรี ภาคปกติ`), (m) => `${m[1]} lines read from the notices; none states a per-semester amount for the bachelor’s regular track`],
     [re(`อีก ${N} รายการระบุยอดตั้งแต่ ${N} บาทขึ้นไป อยู่นอกช่วงต่อภาคนี้`), (m) => `${m[1]} more lines state ${m[2]} baht or more, outside this per-semester range`],
+    // TCAS 2569 round-3 seats (js/admission.js): the table's round and year, seats and programmes, the CUPT source
+    [re('จำนวนรับ TCAS (25\\d\\d) รอบ (\\d) ตาม(คณะ|มหาวิทยาลัย) \\(ที่นั่ง\\)'), (m, t) => `Seats in TCAS round ${m[2]}, ${t.date(m[1])}, by ${m[3] === 'คณะ' ? 'faculty' : 'university'}`],
+    [re('จำนวนรับ TCAS (25\\d\\d) รอบ (\\d)'), (m, t) => `Seats in TCAS round ${m[2]}, ${t.date(m[1])}`],
+    [re(`${N} ที่นั่ง`), (m, t) => plural(t, m[1], 'seat', 'seats')],
+    [re(`${N} มหาวิทยาลัย`), (m, t) => plural(t, m[1], 'university', 'universities')],
+    [re(`อีก ${N} แถวในตารางไม่ได้ระบุที่นั่งแยก`), (m, t) => `${plural(t, m[1], 'more row', 'more rows')} of the table state no seats of their own`],
+    [re(`อีก ${N} มหาวิทยาลัยมีหน่วยรายงานหลายจังหวัด ดูจำนวนรับในหน้ามหาวิทยาลัย`), (m, t) => `${plural(t, m[1], 'more university has', 'more universities have')} reporting units in several provinces: see their seats on their own pages`],
+    [re(`อีก ${N} มหาวิทยาลัยมีที่นั่งที่ยังระบุจังหวัดไม่ได้ ดูในหน้ามหาวิทยาลัย`), (m, t) => `${plural(t, m[1], 'more university has', 'more universities have')} seats not yet placed in a province: see their own pages`],
+    [re('ตารางสถิติ TCAS(\\d\\d) รอบ (\\d) ของ ทปอ\\.(?: (.+))?'), (m, t) => `CUPT TCAS${m[1]} round ${m[2]} table${m[3] ? ` ${t.date(m[3])}` : ''}`],
     // A provenance source part: “จาก A · B” (translate() splits on the separators; this is the first part)
     [/^จาก (.+)$/, (m, t) => { const x = t.part(m[1]); return x == null ? null : `from ${x}`; }],
     [re('CityMETER Transit (.+)'), (m, t) => `CityMETER Transit ${t.date(m[1]) || m[1]}`],
