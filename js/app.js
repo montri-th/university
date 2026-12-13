@@ -519,6 +519,17 @@ function fitStation(s = stationById(state.panel.id), {instant = false} = {}) {
   fitPitched(state.map, bounds, {preset, padding: pitched ? pitchedPadding() : cameraPadding(), maxZoom: 16.5, minZoom: 11, animate: animate() && !instant});
 }
 
+/**
+ * Where the tallest drawn piece of a building gets its height (D35, 2026-12-13): 'cm' (a CityMETER Building V4
+ * building), 'osm-cm' (an OpenStreetMap building whose own height is OpenMapTiles' default, given the CityMETER Building
+ * V4 height of the same building) or 'osm'. The panel names it with the height.
+ */
+function heightFromOf(refs = []) {
+  const ids = new Set(refs), mine = (state.massing?.buildings() || []).filter(p => ids.has(p.id));
+  const top = mine.reduce((a, p) => ((Number(p.height) || 0) > (Number(a?.height) || 0) ? p : a), null);
+  return !top ? '' : top.source === 'cm' ? 'cm' : top.heightSource === 'cm' ? 'osm-cm' : 'osm';
+}
+
 /** A faculty building of the open campus (from a click): the faculties whose footprint falls in it. */
 function selectBuilding(key) {
   const b = state.join?.buildings.get(key);
@@ -527,7 +538,7 @@ function selectBuilding(key) {
   if (!b || !geoms.length || !site) return;
   ensure3d();
   if (state.panel.mode !== 'building' || state.panel.id !== key) pushHistory();
-  state.buildingSel = {key, kind: b.kind, footprint: b, geoms, height: b.height, site};
+  state.buildingSel = {key, kind: b.kind, footprint: b, geoms, height: b.height, heightFrom: heightFromOf(b.refs), site};
   state.panel = {mode: 'building', id: key};
   state.selectedId = '';
   state.pins?.select('');

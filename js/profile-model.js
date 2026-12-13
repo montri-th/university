@@ -168,7 +168,7 @@ export function buildStationProfile(station, {sites, radius = STATION_RADIUS_M} 
 export function buildBuildingProfile(sel, {campus, siteIndex}) {
   const geomIds = new Set((sel?.geoms || []).map(g => g.index));
   const faculties = (campus?.faculties.get(siteIndex) || []).filter(f => f.geoms.some(i => geomIds.has(i)));
-  return {key: sel?.key || '', kind: sel?.kind || 'osm', height: sel?.height ?? null, geoms: sel?.geoms || [], faculties, site: sel?.site || null};
+  return {key: sel?.key || '', kind: sel?.kind || 'osm', heightFrom: sel?.heightFrom || '', height: sel?.height ?? null, geoms: sel?.geoms || [], faculties, site: sel?.site || null};
 }
 
 /** Share helpers for the charts and tests. */
