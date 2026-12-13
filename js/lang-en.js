@@ -76,6 +76,7 @@ export default {
     'อาคารของคณะในวิทยาเขตที่เปิด': 'Faculty buildings of the open campus',
     'ขอบอาคาร': 'outline',
     'CityMETER Building V4 และ OpenStreetMap': 'CityMETER Building V4 and OpenStreetMap',
+    'ความสูงประมาณจากแบบจำลองของ CityMETER Building V4': 'Height estimated by the CityMETER Building V4 model',
     'อ่านภูมิประเทศไม่ได้ในตอนนี้': 'The terrain cannot be read right now',
     'กำลังอ่านภูมิประเทศ': 'Reading the terrain',
     'วัดด้วยจำนวนนักศึกษา (คน)': 'Measure by number of students',
