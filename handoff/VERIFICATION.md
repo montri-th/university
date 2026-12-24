@@ -1,5 +1,11 @@
 # CityMETER University — verification
 
+## Release 0.1.34 — 25 ธ.ค. 2569
+
+- 89 marks added (15 → 104 of 173 universities) by `scripts/logos.py`; every file equals its `LOGO_LIBRARY` row; `--check` rebuilds the same bytes. Every picture was looked at on the light and on the dark plate. The library was corrected before the build: the plate of five rows, and three pictures (the mark of a faculty, a picture cut at its edge, an anniversary mark) replaced by the university's own mark.
+- 34 files ship as published, 55 as a smaller WebP copy; `assets/logos/` 3.9 MB, 104 files.
+- `npm test`: 239 tests pass. Not verified before publication: the live page.
+
 ## Release 0.1.4 — 12 พ.ย. 2569
 
 From the owner's phone (12:26, citymeter.pages.dev): “1) info panel บังแผนที่อีกแล้ว 2) คลิกมหาลัยแล้วไม่แสดง 3d ทันที 3) 3d highlight ไม่ครบ”.

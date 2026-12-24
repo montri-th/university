@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "product-brief",
   "productId": "citymeter-university",
-  "productVersion": "0.1.33",
+  "productVersion": "0.1.34",
   "updatedOn": "2026-12-04",
   "datasetCheckedOn": "2026-11-10",
   "language": "th",
@@ -152,9 +152,9 @@
     "never": "a rank or a score"
   },
   "logoContract": {
-    "field": "universities[].logo {file, sha256, surface, page}",
+    "field": "universities[].logo {file, sha256, sourceSha256 (when the shipped picture is a smaller copy), surface, w, h, page, checked}",
     "shown": "under the university’s name on a plate of the surface the package names",
-    "never": "decoration; files not in LOGO_LIBRARY"
+    "never": "decoration; files not in LOGO_LIBRARY; a guessed or redrawn mark: a university without a mark on record shows its name only (69 of 173)"
   },
   "contextActionsContract": {
     "module": "js/ask.js#contextActions",
@@ -277,7 +277,7 @@
       "offerings": 503,
       "feeLines": 627,
       "quality": 228,
-      "logos": 15
+      "logos": 104
     },
     "checks": "meta.checks (data/build-report.json)",
     "registryId": "research.TH.university",
@@ -393,6 +393,6 @@
     "site": "GitHub Pages from main /root",
     "handoff": "dist/CityMETER-University-Developer-Handoff.zip (START_HERE.md, RELEASE_RECEIPT.json, evidence/, source/)",
     "liveCheck": "npm run verify:live",
-    "cacheTag": "?v=20261225-r1 on every entry file and, through the import map in index.html, on every ES module; the campus file takes the same tag from import.meta.url; bump it with package.json version (tests/release.test.js); icon fonts inside the stylesheets carry ?v=<first 8 hex of their SHA-256> (tests/icons.test.js)"
+    "cacheTag": "?v=20261225-r2 on every entry file and, through the import map in index.html, on every ES module; the campus file takes the same tag from import.meta.url; bump it with package.json version (tests/release.test.js); icon fonts inside the stylesheets carry ?v=<first 8 hex of their SHA-256> (tests/icons.test.js)"
   }
 }
