@@ -197,7 +197,6 @@ export default {
     'Enter เลือก': 'Enter selects',
     'Escape ปิด': 'Escape closes',
     'คีย์บอร์ด:': 'Keyboard:',
-    'ที่มาใน GitHub': 'Source on GitHub',
     'วิธีจัดทำข้อมูล': 'How the data was made',
     'ปิดวิธีใช้': 'Close help',
     'เส้นทางพื้นที่: ประเทศไทย › จังหวัด › วิทยาเขต': 'Area path: Thailand › Province › Campus',
