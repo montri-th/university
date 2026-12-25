@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
+import {existsSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {ROOT, load, readBytes, sha256} from './helpers.js';
 import {hasPoint, distanceM, provinceTotals, LINKS, COORD_TH} from '../js/model.js';
@@ -126,16 +126,27 @@ test('campus file: extents are the sites’ own, faculty geometry stays on its s
 });
 
 test('logos: every file the data names is shipped, named by its SHA-256 and equal to it', () => {
-  const {data} = load();
+  const {data, raw} = load();
   const logos = data.universities.filter(u => u.logo);
-  assert.ok(logos.length >= 10);
+  assert.equal(logos.length, 104);
+  assert.equal(raw.meta.context.logos.files, logos.length);
   for (const u of logos) {
     const path = join(ROOT, u.logo.file);
     assert.ok(existsSync(path), u.logo.file);
-    assert.equal(sha256(readBytes(u.logo.file)), u.logo.sha256, u.logo.file);
+    const bytes = readBytes(u.logo.file);
+    assert.equal(sha256(bytes), u.logo.sha256, u.logo.file);
     assert.ok(u.logo.file.includes(u.logo.sha256.slice(0, 16)), 'content-addressed file name');
     assert.ok(['light', 'dark', 'light_or_dark'].includes(u.logo.surface));
+    assert.ok(u.logo.w > 0 && u.logo.h > 0 && /^\d{4}-\d{2}-\d{2}$/.test(u.logo.checked) && /^https?:\/\//.test(u.logo.page), u.name);
+    if (u.logo.sourceSha256) assert.ok(u.logo.file.endsWith('.webp') && Math.max(u.logo.w, u.logo.h) <= 400, u.logo.file);
+    if (u.logo.file.endsWith('.svg')) {
+      const text = bytes.toString('utf8');
+      assert.doesNotMatch(text, /<script|<foreignObject|\son\w+\s*=|(?:href|src)\s*=\s*["'](?:https?:)?\/\//i, u.logo.file);
+    }
   }
+  // two universities never share one picture, and no shipped picture is left without a university
+  assert.equal(new Set(logos.map(u => u.logo.file)).size, logos.length);
+  assert.deepEqual(readdirSync(join(ROOT, 'assets/logos')).sort(), logos.map(u => u.logo.file.split('/').pop()).sort());
 });
 
 test('publication hygiene: no official roster codes, no private links, no e-mail; links are http(s)', () => {

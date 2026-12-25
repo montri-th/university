@@ -28,7 +28,7 @@ fixtures, not constants.
 - **ทะเบียน 2566** (จุดสีเทา) = จุดในทะเบียนสถานศึกษาของ อว. ปีการศึกษา 2566 ที่ยังไม่มีพื้นที่ที่ทีมวิจัยตรวจ ไม่นับรวมและไม่มีนักศึกษา จุดที่อยู่นอกจังหวัดของระเบียนตัวเองไม่วาด
 - **ใกล้รถไฟฟ้า / รัศมีสถานี** = ระยะตรงจากจุดอ้างอิงของสถานีที่เปิดแล้วใน CityMETER Transit (รอบสถานี 1 กม.) ไม่ใช่ระยะเดิน เวลาเดินทาง หรือเขตบริการ · **สถานีที่กำลังสร้าง** = โครงการ ยังไม่ใช่บริการ
 - **ภูมิประเทศ** = พื้นดินรอบจุด (รัศมี 500 ม. ต้นไม้ 300 ม.) จาก SRTM 30 ม. และแผนที่ OSM ไม่ใช่การประเมินความเสี่ยง
-- **โลโก้** = จากชุดโลโก้ของทีมวิจัย ใช้เพื่อระบุมหาวิทยาลัย แหล่งไม่ได้ระบุเงื่อนไขการนำไปใช้ซ้ำ
+- **โลโก้** = ตราที่มหาวิทยาลัยเผยแพร่เอง จากชุดโลโก้ของทีมวิจัย 104 จาก 173 ชื่อ (ตรวจ 9 พ.ย. และ 25 ธ.ค. 2569) ใช้เพื่อระบุมหาวิทยาลัย แหล่งไม่ได้ระบุเงื่อนไขการนำไปใช้ซ้ำ · ชื่อที่ยังไม่มีไฟล์แสดงเฉพาะชื่อ
 
 ## 1. Sources
 
@@ -40,6 +40,7 @@ fixtures, not constants.
 | Universities' own pages | Official URLs, faculties, programme and fee announcements (`32_DEMO_OFFERINGS`, `33_DEMO_FEE_LINKS`), quality pages (`08_QUALITY`), published areas, as the research team recorded them with their public links. | Yes, with the link of each page. |
 | OpenStreetMap | Campus extents and faculty buildings the research team matched (`30_DEMO_GEOMETRY`, ODbL). | Yes, the geometry, credited. |
 | Logo package | `university-web-logos-2026-11-09.zip` (SHA-256 `4a7cdb90…70fa`), `LOGO_LIBRARY`; every file is checked against `logo_sha256` before it is copied. | 15 files, content-addressed (`assets/logos/<sha16>.<ext>`). |
+| Logo round of 2026-12-25 | 89 more marks, each from the university's own site or official account, one row per university in `LOGO_LIBRARY` (file, SHA-256, plate, page, day). `scripts/logos.py` checks every file against the row, refuses an SVG that holds more than a drawing, scales a picture over 400 px or 60 KB down (never recoloured, never cropped; `sourceSha256` names the library's file) and stops when a mark cannot be seen on its plate. | 89 files, 104 in all for 173 universities. The other 69 have no file on record: 0 invented, the page shows their name. |
 | CityMETER · Transit | `montri-th/transit` `data/transit.json` (release transit-data-2026-10-31-r1, commit and SHA-256 in `meta.context.rail`). | Stations near the sites (id, names, lines, status, reference point). |
 | CityMETER · Shopping Center | `montri-th/shoppingcenter` `data/venues.json` (commit and SHA-256 in `meta.context.retail`), linked by `RETAIL_VENUE_LINKS`. | 4 venue links (name and venue id). |
 | Area index, provinces, buildings | `data/area-index.json`, `data/provinces.geojson`, `data/boundary-receipts.json` copied byte for byte from `montri-th/school` @793da70 (there from CityMETER production base info with receipts); `data/building-units/` = those of the CityMETER · Hotel build (via School) plus the 44 อปท. round the campuses this demo evaluated by the same rule (§10a); district outlines of that commit's `data/frames/` are read at build time only. | Yes. |
@@ -348,10 +349,12 @@ python3 -I scripts/xlsx-to-csv.py <export.xlsx> <tabs-dir>
 python3 -I scripts/build-tuition.py --tabs <tabs-dir> --checked <YYYY-MM-DD>
 # 2. The dataset (stops when a tab does not match the export manifest or a reconciliation fails)
 python3 -I scripts/build-data.py --tabs <tabs-dir> --xlsx <export.xlsx> \
-  --logos <unzipped logo package> --logo-zip <university-web-logos-2026-11-09.zip> \
+  --logos <folder of the library's files> --logo-zip <university-web-logos-2026-11-09.zip> \
   --index data/area-index.json --frames <montri-th/school@793da70>/data/frames --units data/building-units \
   --transit <montri-th/transit checkout> --shopping <montri-th/shoppingcenter checkout> \
   --read-on <YYYY-MM-DD> --sheet-modified <the sheet's modifiedTime> --out data --assets assets
+# 2b. Only new marks: the collected rows of LOGO_LIBRARY and their files (the rest of the data stays as it is)
+python3 -I scripts/logos.py --library <LOGO_LIBRARY.csv> --files <folder of the library's files> [--check]
 # 3. data/admission.json — tab 47_TCAS69_ROUND3 of the same export (needs the data/universities.json of step 2: the
 #    reporting units place the pools; stops on a pool that states two figures, crosses institutions or names a unit of
 #    another university)

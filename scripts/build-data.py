@@ -46,7 +46,7 @@ stops. A faculty that reports under a new academic unit in 2568/2 is compared wi
 research team confirmed the pair (46_UNIT_CONTINUITY, 0.1.17): a group of pairs is read only when every pair in it is
 confirmed and it ends in one academic unit of 2568/2; a split waits.
 """
-import argparse, collections, csv, datetime, hashlib, json, math, os, re, shutil, sys, unicodedata
+import argparse, collections, csv, datetime, hashlib, json, math, os, re, sys, unicodedata
 
 csv.field_size_limit(10 ** 9)
 SHEET_TITLE = 'CityMETER University & Faculty Thailand — Research Master 2026-10-31'
@@ -646,19 +646,11 @@ def main():
     checks['universitiesWithoutType'] = [u['name'] for u in unis if not u['type']]
 
     # ---------- logos ----------
-    logo_rows = tabs['LOGO_LIBRARY']
-    os.makedirs(os.path.join(a.assets, 'logos'), exist_ok=True)
-    logos = {}
-    for r in logo_rows:
-        src = os.path.join(a.logos, r['logo_filename'])
-        if sha256_file(src) != r['logo_sha256']:
-            sys.exit(f'logo {r["logo_filename"]}: SHA-256 differs from LOGO_LIBRARY')
-        ext = os.path.splitext(src)[1].lower()
-        name = f'{r["logo_sha256"][:16]}{ext}'
-        shutil.copyfile(src, os.path.join(a.assets, 'logos', name))
-        logos[r['entity_id']] = {'file': f'assets/logos/{name}', 'sha256': r['logo_sha256'], 'surface': r['recommended_surface'],
-                                 'w': num(r['width']), 'h': num(r['height']), 'page': public_url(r['logo_source_url']),
-                                 'checked': iso(r['logo_checked_on'])}
+    # The library holds a row for every university; those with a file on record (`logo_status` collected) are shipped by
+    # scripts/logos.py: hash checked, drawing only, scaled to what the page draws, named by the shipped file's SHA-256.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from logos import ship
+    logos, _ = ship(tabs['LOGO_LIBRARY'], a.logos, a.assets)
     for u in unis:
         u['logo'] = logos.get(u['key'])
     checks['logos'] = len(logos)

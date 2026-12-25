@@ -45,7 +45,7 @@ npm test    # unit tests บนข้อมูลจริง (node --test)
 - `data/tuition.json` — ค่าเทอมต่อภาคตามประกาศ — `scripts/build-tuition.py` จากแท็บ `42_TUITION_TIERS`
 - `data/admission.json` — จำนวนรับ TCAS 2569 รอบ 3 ต่อมหาวิทยาลัย คณะ และจังหวัด — `scripts/build-admission.py` จากแท็บ `47_TCAS69_ROUND3`
 - `data/campus.json` — กรอบพื้นที่และรูปคณะ 407 รูป คณะ 229 รายการ หลักสูตรในประกาศ 503 รายการ ค่าธรรมเนียม 627 บรรทัด การรับรองคุณภาพ 228 รายการ (โหลดหลังภาพแรก)
-- `assets/logos/` — โลโก้ 15 ไฟล์จากชุดของทีมวิจัย ตั้งชื่อตาม SHA-256
+- `assets/logos/` — ตรามหาวิทยาลัย 104 ไฟล์จากชุดของทีมวิจัย (173 ชื่อในทะเบียน อีก 69 ชื่อยังไม่มีไฟล์ แสดงเฉพาะชื่อ) ตั้งชื่อตาม SHA-256
 - `data/area-index.json`, `data/provinces.geojson`, `data/boundary-receipts.json`, `data/building-units/` — คัดลอกจาก montri-th/school @793da70 โดยไม่แก้ไบต์
 - วิธีทั้งหมด ข้อจำกัด และงานวิจัยที่ต้องตามต่อ: `DATA_METHOD.md` · กลยุทธ์ผลิตภัณฑ์: `PRODUCT_STATEMENT.md` · สำหรับนักพัฒนา: `handoff/START_HERE.md` · สำหรับ agent: `AGENTS.md`, `llms.txt`
 
