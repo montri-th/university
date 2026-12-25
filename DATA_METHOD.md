@@ -131,6 +131,16 @@ The province the source names for the unit (`20_INSTITUTION_CONTEXTS`), mapped t
 
 A site's เขต/อำเภอ (shown on its chip) is the district outline its point falls in, at build time (School @793da70 frames; a point outside every simplified outline takes the nearest outline within 3 km and is noted: 1 site, 22 m). The district is a label of the point, never a membership of students.
 
+### 3a. Campuses by district and subdistrict
+
+A province goes on to its districts and their subdistricts for campuses only: `at=BKK/D/1002`, `at=BKK/S/100201`. The codes, the names and the outlines of the subdistricts are those CityMETER · Administrative Area publishes (`../administrativearea/data/subdistricts/<CODE>.json`, format `citymeter-subdistricts/1`), read by relative URL one province at a time and never copied here. They are frames for navigation and counting, not an official boundary certificate.
+
+- **What is counted.** One campus is one, at the point the page draws it. 403 of 421 campuses have a point and stand in a district and a subdistrict (95.7%); the other 18 stay with their province and are said as “ไม่ระบุเขต/อำเภอ”.
+- **Students stay at the province.** The student file names a province for each reporting unit and nothing finer, so an area below a province shows no sum of students; a campus names its reporting unit's figure as that unit's (§4).
+- **The sum.** The subdistricts of a district plus “ไม่ระบุแขวง/ตำบล” are its campuses, and the districts of a province plus “ไม่ระบุเขต/อำเภอ” are the campuses of the province (`tests/sublevel.test.js`).
+- **Not known is not zero.** An area without a campus reads as none only when every campus above it has a place; otherwise it is hatched, because one of them may stand there.
+- **Colours.** The page's count scale over the subdistricts of the open district (`js/campus-area.js`). No figure per square kilometre.
+
 ## 4. Site ↔ unit links
 
 A site shows the students of at most one unit, and a unit is linked to at most one site (`tests/data.test.js`). 135 sites are linked (1,469,223 students of their units):

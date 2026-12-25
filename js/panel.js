@@ -276,7 +276,7 @@ function stationBlock(list) {
 
 /**
  * The overview of Thailand or of the province of the จังหวัด filter. focusMode: 'auto' (the Aha's provinces carry the
- * focus stroke) · 'none' (every province alike).
+ * focus stroke) · 'none' (every province alike). districts: the campuses of the province by district (js/campus-area.js).
  */
 /* ---------- enrolment change (js/trend.js) — the same academic units, semester 2 of 2567 and of 2568 ---------- */
 
@@ -402,7 +402,7 @@ function tuitionCompareHTML(universities, ctx) {
     <p class="hint">${tuitionScope(ctx)}</p></section>`;
 }
 
-export function renderOverview({insight, overview, focusMode = 'auto', fillOf = () => '', ctx = {}}) {
+export function renderOverview({insight, overview, focusMode = 'auto', fillOf = () => '', districts = '', ctx = {}}) {
   const unit = ctx.unit, s = overview.summary, province = overview.province;
   // The change view: the Aha, the ranking and the charts read the change (js/trend.js); the students' ranking, types
   // and levels stay in the students' views, where the map reads them.
@@ -435,11 +435,11 @@ export function renderOverview({insight, overview, focusMode = 'auto', fillOf = 
   const trend = trendOverviewSection(overview.trend, {province, onMap: change});
   const prov = provenance(ctx, `${place} · จังหวัดตามหน่วยรายงาน`, {roster: overview.sites.count > 0, rail: overview.stations?.length > 0, admission: Boolean(seats)});
   if (change) {
-    return `${aha}${trend}${metrics}${siteFacts(overview.sites, province)}${fees}${seats}${sitesHere}${stationBlock(overview.stations)}
+    return `${aha}${trend}${metrics}${siteFacts(overview.sites, province)}${districts}${fees}${seats}${sitesHere}${stationBlock(overview.stations)}
     ${actionBar({kind: 'overview', province: province ? place : ''})}
     ${prov}`;
   }
-  return `${aha}${metrics}${rank}${trend}${siteFacts(overview.sites, province)}${fees}${seats}${ranking}${types}${levels}${sitesHere}${stationBlock(overview.stations)}
+  return `${aha}${metrics}${rank}${trend}${siteFacts(overview.sites, province)}${districts}${fees}${seats}${ranking}${types}${levels}${sitesHere}${stationBlock(overview.stations)}
     ${actionBar({kind: 'overview', province: province ? place : ''})}
     ${prov}`;
 }

@@ -5,10 +5,10 @@
  * Two grains, never added to each other (DATA_METHOD.md §2):
  *   units — reporting institutions of the MHESI student file 2568/2: the measure (students reported, or reporting units)
  *           is read over them by the province the source names for each unit. That province is this dataset's finest
- *           area, so the province is the reading of the map and the breadcrumb ends there (a district link opens its
- *           province).
+ *           area, so the province is the reading of the map for students.
  *   sites — campus sites the research team reviewed: pins, campus extents, faculties, programmes and fees. A site shows
  *           its linked unit's figure as that unit's, never as people on the campus.
+ *           Campuses go down by their own points: an open เขต/อำเภอ is read by its แขวง/ตำบล (js/sublevel.js, js/campus-area.js).
  * Scopes, named the same way everywhere:
  *   unitNational / siteNational — units and sites after the search and type filters, before the province filter: the
  *                                 province frames, the national Aha and every national rank.
@@ -22,18 +22,18 @@
  *
  * Map clicks, in order: site pin → the building being looked at (x-ray: frame again) → a faculty building of the open
  * campus → station → a campus extent → a province. Quiet context dots are never targets.
- * Panel modes: overview | site | uni | unit | station | building (with a back stack). URL state (own names, inside):
+ * Panel modes: overview | area (a district's campuses) | sub (a subdistrict's) | site | uni | unit | station | building (with a back stack). URL state (own names, inside):
  * filters, metric, areas, view, site, uni, unit, station, view3d — written in the shared grammar d · at · e · m · f.* ·
  * focus · view · v3d by citymeter-shell (js/shell/url.js), with a browser history entry per level.
  */
 import {registerDataNames, registerCampusNames} from './lang.js';
 import {provinces as provinceList, provinceByCode, provinceCodeFrom, setProvinces, decodeDataset, filterUnits, filterSites, filterRoster, hasPoint, unitWords, pinRadius, unitOrder} from './model.js';
-import {buildAreaIndex} from './areas.js';
+import {buildAreaIndex, areaLabel} from './areas.js';
 import {summarizeInsight} from './area-insight.js';
 import {renderInsightChart} from './charts.js';
 import {loadMapLibrary} from './shell/vendors.js';
 import {installBranchPins} from './pins.js';
-import {installAreaLabels, PROVINCE_VIEW_MIN_ZOOM} from './map-layers.js';
+import {installAreaLabels, PROVINCE_VIEW_MIN_ZOOM, firstLineLayerId} from './map-layers.js';
 import {installProvinceLayers, buildProvinceModel, changeChips, provinceLocator, PROVINCE_FILL_MAX_ZOOM, PROVINCE_LABEL_MAX_ZOOM} from './provinces.js';
 import {buildOverview, buildSiteDetail, buildUniversityProfile, buildUnitProfile, buildStationProfile, buildBuildingProfile, facultiesOf, STATION_RADIUS_M} from './profile-model.js';
 import {renderOverview, renderSite, renderUniversity, renderUnit, renderStation, renderBuilding, renderFilterChips, terrainChipsHTML, esc, num, pct, meters, districtName} from './panel.js';
@@ -53,13 +53,20 @@ import {cueMarkup} from './cues.js';
 import {installSiteLabels} from './labels.js';
 import {extentPolygons, buildingsInExtent} from './campus-buildings.js';
 import {installFacultyLabels, facultyLabelRows} from './faculty-labels.js';
-import {installTerrain, terrainFacts, terrainChips} from './shell/terrain.js';
+import {installTerrain, terrainFacts, terrainChips, TERRAIN} from './shell/terrain.js';
 import {createCodec, createNavigator} from './shell/url.js';
+import {LANG} from './shell/i18n.js';
+import {createSubLevel, districtOfCode, provinceOfCode, fitArea as frameArea} from './sublevel.js';
+import {buildCampusModel, buildDistrictLevel, districtRank, renderCampusArea} from './campus-area.js';
 import {pageTitle} from './shell/title.js';
+import {createMarket} from './shell/market.js';
+import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
 import {decodeCampus, installCampusLayers, extentCollection, facultyCollection} from './campus.js';
 import {decodeTuition} from './tuition.js';
 import {decodeAdmission} from './admission.js';
+
+const freshness = pageFreshness();        // which source waits for its next round (data/freshness.json)
 
 const $ = id => document.getElementById(id);
 const FIELDS = ['search', 'type', 'province'];
@@ -78,7 +85,7 @@ const state = {
   unitNational: [], siteNational: [], unitScope: [], siteScope: [], rosterScope: [], contextRows: [], insight: null, scopeKey: '',
   view: 'provinces', page: 0, metric: 'students', stationById: new Map(), stationProfile: null, stations: null,
   autoFocus: true, focusIds: [], selectedId: '',
-  panel: {mode: 'overview', id: ''}, history: [],
+  panel: {mode: 'overview', id: ''}, history: [], subLevel: null,
   map: null, loaded: false, mapTheme: '', popup: null, initialCameraDone: false, tileTemplate: '',
   view3d: true, showAreas: true,
   pins: null, massing: null, siteLabels: null, facultyLabels: null, provinceLayers: null, provinceLabels: null, provinceModel: null, campusLayers: null,
@@ -93,7 +100,7 @@ const state = {
 // grammar d · at · e · m · f.* · focus · view · v3d. The `e` kinds (site, uni, unit, station) are provisional until
 // the dataset registry declares them.
 const nav = createNavigator(createCodec({
-  dataset: DATASET, levels: ['P'], place: {},
+  dataset: DATASET, levels: ['P', 'D', 'S'], place: {D: 'district', S: 'sub'}, provinceOf: provinceOfCode,
   items: {site: 'site', uni: 'uni', unit: 'unit', station: 'station'}, filters: FIELDS,
 }), {onPop: restoreFromHistory});
 
@@ -144,9 +151,11 @@ function saveURL() {
   if (state.view !== 'provinces') p.set('view', state.view);
   const {mode, id} = state.panel;
   if (ITEM_MODES.includes(mode) && id) p.set(mode, id);
+  if (mode === 'area' || mode === 'sub') p.set(mode === 'area' ? 'district' : 'sub', id);
   if (!state.view3d) p.set('view3d', '0');
   // A building view has no address of its own: the address stays on the campus it was opened from.
-  if (mode !== 'building') nav.commit(p);
+  if (mode !== 'building') nav.commit(p, {replace: Boolean(state.fell)});
+  state.fell = false;
 }
 
 /* ---------- theme ---------- */
@@ -166,7 +175,68 @@ function applyTheme() {
 
 function disposeSpatial() {
   for (const k of ['siteLabels', 'facultyLabels', 'terrain', 'xray', 'massing', 'pins', 'stations', 'campusLayers']) { try { state[k]?.dispose(); } catch (e) { console.warn('dispose', k, e); } state[k] = null; }
-  state.provinceLayers = null; state.join = null; state.campusLit = null; refreshJoin.key = ''; syncFocusBuilding.key = '';
+  subs.dispose(); state.provinceLayers = null; state.join = null; state.campusLit = null; refreshJoin.key = ''; syncFocusBuilding.key = '';
+}
+
+/* ---------- เขต/อำเภอ → แขวง/ตำบล (js/sublevel.js, js/campus-area.js, js/shell/subareas.js) ---------- */
+/** The names of the subdistricts on the map: the names of the provinces keep clear of them. */
+const SUB_CHIPS = '.subarea-chip:not([hidden])';
+const subs = createSubLevel({
+  fetchJSON, lang: LANG, dataset: DATASET, index: () => state.index, buildModel: buildCampusModel,
+  pointOf: s => (hasPoint(s) ? [s.longitude, s.latitude] : null), recordOf: () => 'campuses',
+  words: {campuses: {th: 'แห่ง', en: ['campus', 'campuses'], none: ['วิทยาเขต', 'campuses'], counts: ['จำนวนวิทยาเขต', 'campuses']}},
+  onRead: onOutlines, onFail: (code, error) => { partial('subareas'); console.warn('Subdistrict outlines unavailable', code, error); onOutlines(code); },
+});
+/** The open district: the panel's own, or the one of the open subdistrict; '' without one. */
+const openDistrict = () => (state.panel.mode === 'area' ? state.panel.id : state.panel.mode === 'sub' ? districtOfCode(state.panel.id) : '');
+const districtRecord = id => state.index?.byId.get(id) || null;
+/** The names an area stands under, in both languages: its district and its province. */
+const namesAbove = (district = districtRecord(openDistrict()), p = provinceByCode(district?.province)) => ({district: {th: areaLabel(district), en: district?.nameEn || district?.name || ''}, province: {th: p?.th || '', en: p?.en || p?.th || ''}});
+/** The campuses of the open district, or of the open subdistrict, under the filters. */
+const openCampuses = () => (state.panel.mode === 'sub' && state.subLevel ? state.subLevel.rowsOf(state.panel.id) : state.siteNational.filter(s => s.district === openDistrict()));
+/**
+ * The campuses of the open district by subdistrict (state.subLevel; null while the outlines of its province are read). A
+ * code no outline holds, or outlines that did not arrive, opens the district, and the address is rewritten without a step.
+ */
+function openLevel() {
+  const district = openDistrict();
+  state.subLevel = subs.open(district, state.siteNational, 'campuses');
+  if (state.panel.mode === 'sub' && !subs.holds(state.panel.id, 'campuses')) { state.panel = {mode: 'area', id: district}; state.fell = true; }
+}
+/** The outlines of a province arrived (or did not): the open district is read again; a subdistrict that waited is framed. */
+function onOutlines(province) {
+  const district = openDistrict();
+  if (!state.data || !district || provinceOfCode(district) !== province || !onOutlines.ready) return;
+  update({fit: !state.subLevel});
+}
+/** Open a district or a subdistrict (the list, a crumb, a name or a fill on the map): its campuses, and the map on it. */
+function selectArea(code) {
+  const district = districtRecord(districtOfCode(code));
+  if (!district) return;
+  const mode = code === district.id ? 'area' : 'sub';
+  if (state.panel.mode !== mode || state.panel.id !== code) pushHistory();
+  $('province').value = district.province;
+  state.panel = {mode, id: code};
+  update({fit: true});
+  openMobilePanel({frame: false});
+}
+/** Frame the open district or subdistrict by its outline, clear of the map's key; by its box while the outline is not read. */
+function fitArea(code, {instant = false} = {}) {
+  const district = districtRecord(districtOfCode(code)), sub = state.subLevel?.index.byId.get(code), record = sub || (district && {...district, feature: subs.outline(district.id)}), bounds = record && boundsOf([recordBox(record)]);
+  if (!bounds || !state.map) return;
+  const preset = sheetOpen() ? 'plan' : cameraPreset(), pitched = preset !== 'plan';
+  frameArea(state.map, bounds, {preset, padding: pitched ? pitchedPadding() : cameraPadding(), key: pitched ? $('map-legend') : null, feature: record.feature, points: record.feature ? outerRings(record.feature).flat() : null, maxZoom: 16, minZoom: 7, animate: animate() && !instant});
+}
+/** The panel of the open district or subdistrict. */
+function campusPanel(ctx) {
+  const district = districtRecord(openDistrict()), level = state.subLevel, code = state.panel.id, names = namesAbove(district);
+  if (state.panel.mode === 'sub') return level ? renderCampusArea({area: level.index.byId.get(code), sites: level.rowsOf(code), total: level.total, sub: subs.view(level, code, {names})}, ctx) : subs.waitingHtml(district.id);
+  const above = buildDistrictLevel(state.siteNational, district.province, state.index);
+  return renderCampusArea({area: district, sites: openCampuses(), total: above.total, rank: districtRank(above, district.id), lost: above.lost.count, subareas: level ? subs.listHtml(level, {names}) : ''}, ctx);
+}
+/** The districts of the chosen province by their campuses: the way down from its panel. */
+function districtsHTML(province) {
+  return province ? subs.listHtml(buildDistrictLevel(state.siteNational, province, state.index), {names: namesAbove(null, provinceByCode(province)), limit: 5}) : '';
 }
 
 /* ---------- selection ---------- */
@@ -200,6 +270,8 @@ function update({fit = false} = {}) {
   const fallback = () => overviewPanel();
   if (state.panel.mode === 'site' && !state.siteNational.some(s => s.id === state.panel.id)) { state.panel = fallback(); state.history = []; }
   if (state.panel.mode === 'uni' && !uniById(state.panel.id)) state.panel = fallback();
+  if (openDistrict() && !districtRecord(openDistrict())) state.panel = fallback();
+  openLevel();
   if (state.panel.mode === 'unit' && !unitById(state.panel.id)) state.panel = fallback();
   if (state.panel.mode === 'station' && !station) { state.panel = fallback(); state.history = []; }
   if (state.panel.mode === 'building' && !state.buildingSel) state.panel = fallback();
@@ -231,9 +303,10 @@ function update({fit = false} = {}) {
   announce(`พบ ${num(state.unitScope.length)} หน่วยรายงาน นักศึกษา ${num(s)} คน`);
 }
 
-/** Sites with full detail on the map: the open station's sites, else the scope (the province's, or every one). */
+/** Sites with full detail on the map: the open station's or district's sites, else the scope (the province's, or every one). */
 function detailSites() {
   if (state.panel.mode === 'station' && state.stationProfile) return state.stationProfile.rows;
+  if (openDistrict()) return openCampuses();
   return state.siteScope;
 }
 
@@ -305,7 +378,9 @@ function renderCrumbs() {
   const {mode, id} = state.panel;
   const site = openSite();
   const province = site?.province || (mode === 'unit' ? unitById(id)?.province : '') || $('province').value;
-  const crumbs = buildBreadcrumb({province, site: site ? {id: site.id, name: site.name, province: site.province} : null});
+  // The district and subdistrict of what is open; a campus whose point lies in another province than its source names stays under the province alone.
+  const area = districtRecord(openDistrict() || site?.district), sub = mode === 'sub' ? subs.crumb(id) : site ? subs.crumbOf(site, 'campuses') : null, over = area?.province === province ? area : null;
+  const crumbs = buildBreadcrumb({province, area: over, sub: sub && sub.district === over?.id ? sub : null, site: site ? {id: site.id, name: site.name, province: site.province} : null});
   $('crumbs').innerHTML = renderBreadcrumb(crumbs);
   // Tab title: what the view shows, then the product, ≤ 60 characters (LDS FAVICON-01, js/shell/title.js).
   const st = mode === 'station' ? stationById(id) : null;
@@ -313,7 +388,7 @@ function renderCrumbs() {
   document.title = pageTitle(mode === 'site' ? site?.name || place
     : mode === 'uni' ? uniById(id)?.name || place
       : mode === 'unit' ? unitById(id)?.name || place
-        : mode === 'building' ? `อาคารคณะ ${place}` : st ? `สถานี${st.name}` : `${unit().subject} ${place}`);
+        : mode === 'building' ? `อาคารคณะ ${place}` : st ? `สถานี${st.name}` : `${openDistrict() ? 'วิทยาเขต' : unit().subject} ${place}`);
   return crumbs;
 }
 
@@ -327,6 +402,15 @@ function panelCtx() {
 function siteBuildingInfo() {
   const n = state.join?.byBuilding?.size || 0;
   return n ? {count: n} : null;
+}
+
+// Reading the market (shared shell, js/shell/market.js): the area on screen, or the whole country without one, or the campus or the reporting unit that is open.
+const market = createMarket({fetchJSON, dataset: 'university'});
+function marketView() {
+  if (['area', 'sub'].includes(state.panel.mode)) return {code: `${provinceOfCode(state.panel.id)}/${state.panel.mode === 'sub' ? 'S' : 'D'}/${state.panel.id}`};
+  const {mode, id} = state.panel, s = mode === 'site' ? siteById(id) : mode === 'building' ? currentBuilding()?.site : null, u = mode === 'unit' && unitById(id);
+  if (s) return hasPoint(s) ? {lon: s.longitude, lat: s.latitude, province: s.province, district: s.district || ''} : {code: s.district ? `${s.province}/D/${s.district}` : s.province};
+  return u ? {code: u.province} : mode === 'overview' ? {code: values().province || 'TH'} : null;
 }
 
 function renderPanel() {
@@ -344,7 +428,8 @@ function renderPanel() {
   } else if (mode === 'unit') {
     const u = unitById(id);
     html = u ? renderUnit(buildUnitProfile(u), ctx) : '';
-  } else if (mode === 'station') html = renderStation(state.stationProfile, ctx);
+  } else if (mode === 'area' || mode === 'sub') html = campusPanel(ctx);
+  else if (mode === 'station') html = renderStation(state.stationProfile, ctx);
   else if (mode === 'building') {
     const b = state.buildingSel;
     html = b ? renderBuilding(buildBuildingProfile(b, {campus, siteIndex: state.siteIndex.get(b.site?.id)}), ctx) : '';
@@ -352,15 +437,16 @@ function renderPanel() {
   if (!html) {
     const f = values();
     const overview = buildOverview(state.unitScope, state.siteScope, {province: f.province, types: state.data.types, metric, allUnits: state.unitNational, nameOf, stations: state.data.stations});
-    html = renderOverview({insight: state.insight, overview, focusMode: focusMode(), fillOf: code => state.provinceModel?.byCode.get(code)?.fill || '', ctx});
+    html = renderOverview({insight: state.insight, overview, focusMode: focusMode(), fillOf: code => state.provinceModel?.byCode.get(code)?.fill || '', districts: districtsHTML(f.province), ctx});
     if (metric === 'change') renderMapChangeAha(overview.trend, f.province); else renderMapAha(state.insight);
   } else {
     $('map-aha').hidden = true;
   }
   view.innerHTML = html;
+  market.mount(view, marketView());
   view.dataset.mode = mode;
   if (mode === 'site') fillTerrain(siteById(id));
-  $('panel').dataset.mode = mode;
+  $('panel').dataset.mode = mode === 'sub' ? 'area' : mode;      // the sheet of a phone treats the two alike
   const key = `${mode}:${id}:${$('province').value}:${$('type').value}`;
   $('sheet-back').hidden = state.panel.mode === 'overview';
   // A new subject opens the phone sheet at its resting height (short for an item).
@@ -422,6 +508,7 @@ function goBack() {
   // Every level change is a browser history entry (citymeter-shell): go up the way the browser's button does.
   if (state.panel.mode !== 'building' && nav.canGoBack()) { nav.back(); return; }
   const previous = state.history.pop();
+  if (!previous && state.panel.mode === 'sub') { state.panel = {mode: 'area', id: openDistrict()}; update({fit: true}); return; }
   if (!previous) { state.panel = overviewPanel(); update({fit: true}); return; }
   if (previous.province !== $('province').value) $('province').value = previous.province || '';
   if (previous.metric && previous.metric !== state.metric) state.metric = previous.metric;
@@ -876,15 +963,16 @@ function resetToOverview({fit = true} = {}) {
 function clearFilter(key) {
   if (key === 'all') { $('filters').reset(); resetToOverview(); return; }
   if (FIELDS.includes(key)) $(key).value = '';
+  if (key === 'province' && openDistrict()) { state.panel = overviewPanel(); state.history = []; }      // an open district goes with its province
   update({fit: key !== 'search'});
 }
 
-/** A type bar in a panel: filter to that institution type, staying on the open station. */
+/** A type bar in a panel: filter to that institution type, staying on the open station or area. */
 function filterType(id) {
   if (![...$('type').options].some(o => o.value === id)) return;
   $('type').value = id;
   state.history = [];
-  const keep = state.panel.mode === 'station';
+  const keep = ['station', 'area', 'sub'].includes(state.panel.mode);
   if (!keep) state.panel = overviewPanel();
   update({fit: !keep});
 }
@@ -920,6 +1008,7 @@ function onPanelAction(event) {
     case 'select-building': selectBuilding(id); break;
     case 'select-station': selectStation(id); break;
     case 'select-province': selectProvince(id); break;
+    case 'select-area': case 'select-sub': case 'crumb-area': case 'crumb-sub': selectArea(id); break;
     case 'filter-type': filterType(value); break;
     case 'set-metric': setMetric(value); break;
     case 'back': goBack(); break;
@@ -957,8 +1046,16 @@ function renderMapStatus(stats) {
 
 function renderLegend() {
   const u = unit(), steps = $('legend-steps');
-  const m = state.provinceModel;
-  if (m?.metric === 'change') {
+  const m = state.provinceModel, sub = state.showAreas ? state.subLevel : null;
+  document.querySelector('.map-panel').classList.toggle('is-campus-areas', Boolean(sub));
+  if (sub) {
+    // The open district is read by its subdistricts: campuses, on a scale of their own, and the hatch where one is not known.
+    const key = subs.key(sub, 'จำนวนวิทยาเขต', namesAbove()), none = LANG === 'en' ? 'No campus here under this filter' : `ไม่พบวิทยาเขตใน${subs.word(sub)}นี้ตามตัวกรอง`;
+    $('legend-title').textContent = key.name;
+    steps.innerHTML = (sub.count > sub.lost.count ? rampLegendHTML(sub.model.ramp, {zero: sub.model.zeroCount > 0, zeroTitle: none}) : `<span class="hint">${LANG === 'en' ? 'No campus in this district' : `ไม่พบวิทยาเขตใน${areaLabel(districtRecord(sub.district))}`}</span>`) + key.hatch;
+    spaceTicks(steps);
+    $('legend-areas').title = key.title;
+  } else if (m?.metric === 'change') {
     // LDS `delta`, all 41 samples; a small base and no comparison are states of their own, never a colour of the ramp
     $('legend-title').textContent = 'จังหวัด · การเปลี่ยนแปลงของนักศึกษา';
     const extra = [
@@ -1152,6 +1249,7 @@ function fitMap({instant = false} = {}) {
   if (frameFocus({instant})) return;
   const {mode, id} = state.panel;
   if (mode === 'station') { fitStation(stationById(id), {instant}); return; }
+  if (openDistrict()) { fitArea(id, {instant}); return; }
   if (mode === 'site') { fitSite(siteById(id), {instant}); return; }
   if (mode === 'uni') { fitSites(uniById(id)?.sites || [], {instant}); return; }
   if (mode === 'unit') { const u = unitById(id); if (u?.site && hasPoint(u.site)) fitSite(u.site, {instant}); else if (u) fitRecord(provinceRecord(u.province), {instant}); return; }
@@ -1226,7 +1324,7 @@ function subjectRegions() {
 function cameraContext(base = subjectRegions()) {
   const map = state.map;
   if (state.cameraHeld || !map || typeof map.getZoom !== 'function') return null;
-  return cameraSquare(map.getCenter().toArray(), map.getZoom(), {base, minZoom: FOCUS_MIN_ZOOM});
+  return cameraSquare(map.getCenter().toArray(), map.getZoom(), {base, minZoom: state.panel.mode === 'area' && subs.coloured() ? 99 : FOCUS_MIN_ZOOM});      // no building stands over the colours of an open district
 }
 
 /** Massing focus regions: the subject's own focus, plus the camera's square when the camera looks elsewhere. */
@@ -1264,8 +1362,10 @@ function updateSpatialLayers() {
   if (!state.loaded) return;
   state.terrain?.setEnabled(state.view3d && state.budget.terrain);
   const code = $('province').value;
-  state.provinceLayers?.update({units: state.unitNational, selectedCode: code, focus: state.focusIds, visible: state.showAreas, metric: state.metric});
-  state.provinceLabels?.update(state.showAreas ? provinceLabelItems() : [], {visible: state.showAreas});
+  state.provinceLayers?.update({units: state.unitNational, selectedCode: code, focus: state.focusIds, visible: state.showAreas, metric: state.metric, bare: Boolean(state.subLevel)});
+  subs.draw({level: state.subLevel, selected: state.panel.mode === 'sub' ? state.panel.id : '', visible: state.showAreas});
+  // The names of the subdistricts stand for their province (js/sublevel.js).
+  state.provinceLabels?.update(state.showAreas ? provinceLabelItems().filter(x => !(state.subLevel && x.id === code)) : [], {visible: state.showAreas});
   renderLegend();
   const st = state.panel.mode === 'station' ? stationById(state.panel.id) : null;
   state.stations?.select(st ? st.id : '', STATION_RADIUS_M);
@@ -1328,7 +1428,7 @@ function buildingTarget(point) {
 
 /**
  * One click handler, in priority order: site pin → the building being looked at (x-ray: frame it again) → a faculty
- * building of the open campus → a station → a campus extent → a province. A click inside the selected province
+ * building of the open campus → a station → a campus extent → a subdistrict of the open district → a province. A click inside the selected province
  * changes nothing (pan and tilt freely).
  */
 function onMapClick(e) {
@@ -1343,6 +1443,9 @@ function onMapClick(e) {
   const campus = state.campusLayers?.hitTest(point);
   if (campus >= 0) { const site = state.data.sites[campus]; if (site && site.id !== openSite()?.id) selectSite(site.id); return; }
   if (!state.showAreas) return;
+  // A subdistrict of the open district: a press inside the open one changes nothing.
+  const sub = subs.hitTest(point);
+  if (sub) { if (state.panel.id !== sub) selectArea(sub); return; }
   const code = provinceAt(point);
   if (code && code !== $('province').value && state.map.getZoom() < PROVINCE_FILL_MAX_ZOOM + 1.5) selectProvince(code);
 }
@@ -1360,6 +1463,7 @@ function onMapMove(e) {
     let over = Boolean(pin) || (state.panel.mode === 'building' && Boolean(state.xray?.hitTest([p.x, p.y]))) || Boolean(buildingTarget(p)) || Boolean(state.stations?.hitTest(p));
     if (!over) { const c = state.campusLayers?.hitTest(p); over = c >= 0 && state.data.sites[c]?.id !== openSite()?.id; }
     if (!over && state.showAreas && map.getZoom() < PROVINCE_FILL_MAX_ZOOM + 1.5) { const code = provinceAt(p); over = Boolean(code) && code !== $('province').value; }
+    if (!over) { const sub = subs.hitTest(p); over = Boolean(sub) && sub !== state.panel.id; }
     map.getCanvas().style.cursor = over ? 'pointer' : '';
   });
 }
@@ -1373,6 +1477,9 @@ function installSpatialLayers() {
   guardElevationFreeze(map, maplibregl.getVersion?.());
   const palette = basemapPalette(theme());
   state.provinceLayers = state.provincesGeo?.features?.length ? installProvinceLayers(map, state.provincesGeo) : null;
+  // The subdistricts of the open district over the province frames, under the roads (js/sublevel.js); a press on one is read by onMapClick.
+  try { subs.install(map, {container: $('map'), beforeId: firstLineLayerId(map), onPick: code => selectArea(code)}); }
+  catch (e) { console.warn('Subdistricts unavailable', e); }
   try { state.campusLayers = installCampusLayers(map, {beforeId: MASSING_BEFORE}); }
   catch (e) { state.campusLayers = null; console.warn('Campus layers unavailable', e); }
   state.massing = installMassing(map, {
@@ -1404,6 +1511,7 @@ function installSpatialLayers() {
   try {
     state.terrain = installTerrain(map, {beforeId: 'water', colors: terrainColors(), onChange: active => {
       state.terrainActive = active;
+      subs.fillTo(active ? TERRAIN.minZoom : 24);
       renderLegend();
       onGroundChange();
     }, onLoaded: onGroundChange, site: () => (openSite() && hasPoint(openSite()) ? [openSite().longitude, openSite().latitude] : null), pool: state.budget.terrainPool});
@@ -1416,7 +1524,7 @@ function installSpatialLayers() {
     bounds: labelBounds,
     avoid: () => {
       const b = buildingScreenBox();
-      return [...(b ? [{left: b.minX - 4, right: b.maxX + 4, top: b.minY - 4, bottom: b.maxY + 4}] : []), ...(state.facultyLabels?.boxes() || [])];
+      return [...(b ? [{left: b.minX - 4, right: b.maxX + 4, top: b.minY - 4, bottom: b.maxY + 4}] : []), ...(state.facultyLabels?.boxes() || []), ...subs.boxes()];
     },
     radius: (s, zoom) => pinRadius(zoom),
     isPhone: mobilePortrait,
@@ -1530,7 +1638,7 @@ function initMap() {
     state.legendObserver ||= trackLegend();
     document.fonts?.ready?.then(() => spaceTicks($('map-legend')));
     state.freeBoxObserver ||= watchFreeBox();
-    state.provinceLabels = installAreaLabels(state.map, $('map'), {className: 'province-label', hostId: 'province-labels', hostLabel: 'จังหวัดบนแผนที่', minZoom: PROVINCE_VIEW_MIN_ZOOM, maxZoom: PROVINCE_LABEL_MAX_ZOOM, verb: 'กดเพื่อดูจังหวัด', onSelect: code => selectProvince(code), reservedBottom: labelBottomSpace, maxLabels: 77});
+    state.provinceLabels = installAreaLabels(state.map, $('map'), {className: 'province-label', hostId: 'province-labels', hostLabel: 'จังหวัดบนแผนที่', minZoom: PROVINCE_VIEW_MIN_ZOOM, maxZoom: PROVINCE_LABEL_MAX_ZOOM, verb: 'กดเพื่อดูจังหวัด', onSelect: code => selectProvince(code), reservedBottom: labelBottomSpace, maxLabels: 77, avoid: SUB_CHIPS});
     state.map.on('zoomend', () => { if (state.loaded) renderLegend(); });
     state.map.on('moveend', scheduleLabelView);
     state.map.on('moveend', followCamera);
@@ -1656,8 +1764,8 @@ function toggle3d() {
 }
 
 /* ---------- mobile sheet ---------- */
-/** How tall the phone sheet stands: 'peek' for an item, 'half' for the overview, 'full' when the reader opens it. */
-const restSheet = () => (state.panel.mode === 'overview' ? 'half' : 'peek');
+/** How tall the phone sheet stands: 'peek' for an item, 'half' for the overview or an area, 'full' when the reader opens it. */
+const restSheet = () => (['overview', 'area', 'sub'].includes(state.panel.mode) ? 'half' : 'peek');
 function setSheet(next) {
   const panel = $('panel'), grip = $('sheet-grip');
   if (!grip || panel.dataset.sheet === next) return;
@@ -1707,6 +1815,7 @@ function closeMobilePanel() {
     $('mobile-panel').focus({preventScroll: true});
     if (state.panel.mode === 'overview') renderPanel();
     else if (wasOpen && state.loaded && state.panel.mode === 'site') fitSite(siteById(state.panel.id));
+    else if (wasOpen && state.loaded && openDistrict()) fitArea(state.panel.id);
     else if (wasOpen && state.loaded && twoPoint()) frameFocus();
     updateSpatialLayers();
   }
@@ -1763,6 +1872,9 @@ function restoreFromURL() {
   if (['units', 'change'].includes(p.get('metric'))) state.metric = p.get('metric');
   if (p.get('areas') === 'all') state.autoFocus = false;
   state.view3d = p.get('view3d') !== '0';
+  // A district or a subdistrict (at=BKK/D/1002, at=BKK/S/100201) sets its province; whether there is such a subdistrict is known once the outlines are read (openLevel).
+  const code = p.get('sub') || p.get('district') || '', over = /^\d{4}(\d\d)?$/.test(code) ? districtRecord(districtOfCode(code)) : null;
+  if (over) { state.panel = {mode: code === over.id ? 'area' : 'sub', id: code}; $('province').value = over.province; }
   const station = stationById(p.get('station'));
   if (station) state.panel = {mode: 'station', id: station.id};
   const unitRec = p.get('unit') && unitById(p.get('unit'));
@@ -1858,6 +1970,7 @@ function wireEvents() {
 const PARTIAL = {
   'data/provinces.geojson': ['กรอบจังหวัด', 'แผนที่ไม่แสดงสีและขอบจังหวัด ตัวเลขในแผงยังครบ', 'Province outlines', 'The map shows no province colours or outlines; the panel figures are complete'],
   'data/campus.json': ['กรอบวิทยาเขตและรายชื่อคณะ', 'ไม่แสดงกรอบพื้นที่ คณะ หลักสูตร และค่าธรรมเนียม ตัวเลขนักศึกษายังครบ', 'Campus extents and faculties', 'Campus extents, faculties, programmes and fees are not shown; the student figures are complete'],
+  'subareas': ['ขอบเขตแขวง/ตำบล', 'หน้านี้แสดงวิทยาเขตได้ถึงระดับเขต/อำเภอ ตัวเลขยังครบ', 'Subdistrict outlines', 'Campuses are shown down to districts only; the figures are complete'],
   'units': ['รูปอาคารของ CityMETER', 'อาคารบางจังหวัดแสดงจากแผนที่ฐานแทนชุดอาคารของ CityMETER', 'CityMETER building shapes', 'Buildings in some provinces come from the basemap instead of the CityMETER set'],
   'basemap': ['แผนที่ฐาน', 'ถนน แหล่งน้ำ และอาคารพื้นหลังอาจไม่แสดง ข้อมูลในแผงและตารางยังใช้ได้', 'Basemap', 'Roads, water and background buildings may be missing; the panel and the table still work'],
   'data/tuition.json': ['ค่าเทอมตามประกาศ', 'ไม่แสดงค่าเทอมต่อภาค ตัวเลขนักศึกษายังครบ', 'Published tuition', 'Tuition per semester is not shown; the student figures are complete'],
@@ -1900,6 +2013,9 @@ async function init() {
     try { $('theme').value = localStorage.getItem(THEME_KEY) || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    // A link to a district or a subdistrict waits a moment for the outlines of its province, so the page opens on it.
+    if (openDistrict()) await Promise.race([subs.ensure(openDistrict()), new Promise(resolve => setTimeout(resolve, 2500))]);
+    onOutlines.ready = true;
     update();
     if (['site', 'uni'].includes(state.panel.mode)) ensureCampus();
     if (state.panel.mode !== 'overview') openMobilePanel();
