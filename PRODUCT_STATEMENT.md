@@ -11,7 +11,7 @@ Winning strategy ของชุดข้อมูลนี้ เขียน�
 | รุ่นเอกสาร | 0.1.19 · 4 ธันวาคม 2569 |
 | สถานะ | Public demo รุ่น 0.1.19 บน GitHub Pages (`https://montri-th.github.io/university/`) และ `https://citymeter.pages.dev/university/` (ไทยและ English) · ชุดข้อมูลเป็นงานวิจัย ไม่ใช่ทะเบียนทางการของ อว. หรือสำมะโนวิทยาเขต |
 | ผู้รับผิดชอบ | Landometer · CityMETER (owner: Montri) |
-| คำขอ | **Owner-stated** 12 พ.ย. 2569: “…ขอให้ทำแบบเดียวกันให้กับ CityMETER: University แล้ว publish ที่ https://github.com/montri-th/university …” (`AGENTS.md`) |
+| คำขอ | **Owner-stated** 12 พ.ย. 2569: “…ขอให้ทำแบบเดียวกันให้กับ CityMETER: University แล้ว publish … …” (`AGENTS.md`) |
 | ผู้ใช้หลัก | ทีมพัฒนาโครงการที่อยู่อาศัยและนักลงทุนที่ดินรอบมหาวิทยาลัย · ผู้ประกอบการค้าปลีกและบริการที่เลือกทำเลรอบวิทยาเขต · มหาวิทยาลัยและหน่วยงานที่วางแผนวิทยาเขต · ผู้ประเมินมูลค่าและสถาบันการเงิน (**Hypothesis** §7) |
 | ชุดข้อมูลที่ใช้ร่วม | CityMETER · Transit (สถานีราง release `transit-data-2026-10-31-r1`, `meta.context.rail`) · CityMETER · Shopping Center (4 ลิงก์ที่ทีมวิจัยผูก, `meta.context.retail`) · หน่วยอาคารของ CityMETER · Hotel (`data/building-units/`) |
 | แหล่งข้อมูล / วิธี (สรุป) | ชีตวิจัย “CityMETER University & Faculty Thailand — Research Master 2026-10-31” ที่ทีมวิจัยรวบรวมจากแฟ้มนักศึกษา อว. 2568/2 ทะเบียนสถานศึกษา อว. 2566 หน้าเว็บของมหาวิทยาลัย และ OpenStreetMap (`DATA_METHOD.md` §1–7) |
