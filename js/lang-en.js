@@ -199,6 +199,7 @@ export default {
     'คีย์บอร์ด:': 'Keyboard:',
     'วิธีจัดทำข้อมูล': 'How the data was made',
     'ปิดวิธีใช้': 'Close help',
+    'ประเทศไทย › จังหวัด › เขต/อำเภอ › แขวง/ตำบล › วิทยาเขต': 'Thailand › Province › District › Subdistrict › Campus',
     'เส้นทางพื้นที่: ประเทศไทย › จังหวัด › วิทยาเขต': 'Area path: Thailand › Province › Campus',
     // Panel: overview and Aha
     'ตัวเลขรวมของข้อมูลที่เลือก': 'Totals for the selected data',
@@ -519,6 +520,8 @@ export default {
     [/^OSM (.+)$/, (m, t) => `OSM ${t.date(m[1])}`],
     // The tab title of a faculty building (js/app.js#pageTitle): the campus name stays as the data writes it
     [re('อาคารคณะ (.+)'), (m, t) => `Faculty building · ${t.name(m[1])}`],
+    // The tab title of an open district or subdistrict
+    [re('วิทยาเขต (.+)'), (m, t) => { const p = t.known(m[1]); return p ? `Campuses · ${p}` : null; }],
     [re(`สถานี(.+) ${N} แห่ง`), (m, t) => { const st = t.known(`สถานี${m[1]}`); return st ? `${st}, ${plural(t, m[2], 'campus', 'campuses')}` : null; }],
     [re(`${N} ระดับสีตามลำดับค่า ต่ำสุด ${N} สูงสุด ${N} ${U}`), (m, t) => `${m[1]} colour steps by value, lowest ${m[2]}, highest ${unitOf(t, m[3], m[4])}`],
     // A level bar's title: "ปริญญาตรี · 675,038 จาก 750,679 คน"

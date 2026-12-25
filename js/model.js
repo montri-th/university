@@ -203,7 +203,7 @@ export function decodeDataset(json, index = null) {
     const province = S.province[i] >= 0 ? codes[S.province[i]] : '';
     const district = S.district[i] || '';
     const s = {id: key, kind: 'site', name: S.name[i], uni, type: t, series: t?.series || 9, siteKind: S.kind[i],
-      latitude: S.lat[i], longitude: S.lon[i], coord: S.coord[i] || '', province, district,
+      latitude: S.lat[i], longitude: S.lon[i], coord: S.coord[i] || '', province, district, area: district,
       unit: S.unit[i] >= 0 ? units[S.unit[i]] : null, link: S.link[i] || '',
       extent: S.extent[i], extentM2: S.extentM2[i], officialArea: S.officialArea[i] || '', officialUrl: S.officialUrl[i] || '', address: S.address[i] || '',
       faculties: S.faculties[i] || 0, offerings: S.offerings[i] || 0, feeOfferings: S.feeOfferings[i] || 0,
