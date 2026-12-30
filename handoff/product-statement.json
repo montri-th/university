@@ -3,7 +3,7 @@
   "schemaVersion": "1.5.0",
   "documentType": "product-statement",
   "productId": "citymeter-university",
-  "productVersion": "0.1.43",
+  "productVersion": "0.1.44",
   "updatedOn": "2026-12-31",
   "dataset_id": "research.TH.university",
   "datasetGroup": "Living",
@@ -122,7 +122,7 @@
   "known_limitations": [
     "students are counted in the province of the reporting unit; a campus shows its linked unit’s figure, never people on the campus",
     "the two open-admission universities report every student in their unit’s province",
-    "439 reviewed campus areas, not a census; 21 without a point",
+    "466 reviewed campus areas, not a census; 44 without a point",
     "the roster of points is B.E. 2566 (2023)",
     "fees for 14 pilot areas only; a programme in an announcement is not proof of admission now",
     "extents are approximate OpenStreetMap areas, not legal boundaries",
