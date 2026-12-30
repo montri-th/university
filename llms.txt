@@ -11,7 +11,7 @@ What one figure means:
 - provinces = the 77 CityMETER production provinces; 9 have no reporting unit in this file (measured zero, not “no teaching”). The two open-admission universities (Ramkhamhaeng, Sukhothai Thammathirat) report all their students in their unit's province, so the first screen also shows the share without them.
 - types = eight presentation groups from the file's institution type: autonomous public, public (selective), public (open admission), Rajabhat, Rajamangala, private university, private institute or college, outside MHESI; and a ninth, foreign or international institutions the file does not hold. Not a quality grade.
 - levels = the file's level columns: bachelor's, master's, doctoral, other (vocational certificates, graduate diplomas, certificates, associate degrees).
-- campus / site (วิทยาเขต) = one of 421 university areas the research team reviewed for the demo (not a census). A site linked to a reporting unit (135) shows that unit's students, named as the unit's figure, with how the link was made (pilot list, exact roster name, roster name ignoring spaces, campus-qualified name). A site without a link shows no student figure (never 0).
+- campus / site (วิทยาเขต) = one of 432 university areas the research team reviewed for the demo (not a census). A site linked to a reporting unit (138) shows that unit's students, named as the unit's figure, with how the link was made (pilot list, exact roster name, roster name ignoring spaces, campus-qualified name, or confirmed by the research team on the university's own page, which the source details link). A site without a link shows no student figure (never 0).
 - extent = an OpenStreetMap area the research team matched, approximate (“about N rai” = m² ÷ 1,600). Not a deed, a legal boundary or an official land size; an area the university publishes is shown as written.
 - faculty buildings = drawn buildings holding the interior point of a faculty's geometry (research team, OpenStreetMap). “Faculties in this building” = faculties whose geometry falls in that outline.
 - fees = fee lines of the universities' announcements for 14 pilot areas (Kasetsart, Chulalongkorn, Khon Kaen, Prince of Songkla): each line with its track, component, period, student category, intake and its own currency (THB, CNY; never converted). A programme in an announcement is not a programme admitting students now. Never summed, averaged or compared; not the cost of a degree.
@@ -20,7 +20,7 @@ What one figure means:
 - distances = straight lines between reference points (operating stations within 1 km of a site); not walking routes, travel times or catchments.
 
 Snapshot (release 0.1.19; fixtures, recompute from data):
-- 303 reporting units, 1,786,753 students, 173 universities, 68 provinces with a unit; 421 sites (403 with a point, 164 with an extent), 135 linked to a unit.
+- 303 reporting units, 1,786,753 students, 173 universities, 68 provinces with a unit; 432 sites (411 with a point, 170 with an extent), 138 linked to a unit.
 - 55% of the students nationwide (988,359 of 1,786,753) are in Bangkok, Pathum Thani and Chiang Mai; without the two open-admission universities, 49% (710,594 of 1,460,444).
 - In Bangkok, 47% of the students (354,957 of 750,679) are with Ramkhamhaeng, Chulalongkorn and Kasetsart universities.
 - 91% of the students in the file are at bachelor's level (1,623,464).

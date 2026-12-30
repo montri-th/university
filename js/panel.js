@@ -18,7 +18,7 @@
  * Sources, methods and ids sit in one closed <details>.
  */
 import {LANG} from './shell/i18n.js';
-import {provinceByCode, hasPoint, stationLink, retailLink, LEVELS, LINKS, COORD_TH, TYPE_SHORT, feeWord, cohortWords, money} from './model.js';
+import {provinceByCode, hasPoint, stationLink, retailLink, LEVELS, LINKS, COORD_TH, SITE_KIND, TYPE_SHORT, feeWord, cohortWords, money} from './model.js';
 import {areaWord} from './areas.js';
 import {cueMarkup} from './cues.js';
 import {actionBar} from './ask.js';
@@ -535,6 +535,8 @@ export function renderSite(d, ctx = {}) {
   const area = s.district ? index?.byId.get(s.district) : null;
   const place = [districtName(area, s.province), provinceName(s.province)].filter(Boolean).join(' · ');
   const placeChip = s.province ? `<button type="button" class="fact-chip" data-action="select-province" data-id="${esc(s.province)}">${pic('area')}${esc(place)}</button>` : '';
+  // what the site is, as the research team records it (29.site_kind; 0.1.42)
+  const kindChip = SITE_KIND[s.siteKind] ? `<span class="fact-chip" title="ประเภทพื้นที่ตามที่ทีมวิจัยบันทึกจากหน้าทางการ">${pic('school')}${esc(SITE_KIND[s.siteKind])}</span>` : '';
   const extentChip = Number.isFinite(s.extentM2) && s.extentM2 > 0
     ? `<span class="fact-chip" title="ขนาดกรอบพื้นที่โดยประมาณจาก OpenStreetMap ไม่ใช่โฉนดหรือแนวเขตตามกฎหมาย">${pic('area')}${nw(`กรอบราว ${(s.extentM2 / 1600).toLocaleString('th-TH', {maximumFractionDigits: 0})} ไร่`)}</span>` : '';
   // The area a university publishes: a single figure is a chip; a longer note stays verbatim under the sources.
@@ -559,7 +561,7 @@ export function renderSite(d, ctx = {}) {
         ${uniName ? `<p class="branch-name"><button type="button" class="link-button" data-action="select-uni" data-id="${esc(u.id)}">${esc(uniName)}</button></p>` : `<p class="branch-name"><button type="button" class="link-button" data-action="select-uni" data-id="${esc(u.id)}">ดูทั้งมหาวิทยาลัย</button></p>`}
         ${logoMark(u.logo, u.name)}</div></div>
       ${unitTile(s)}
-      <div class="fact-chips">${placeChip}${extentChip}${officialChip}${railChip}${nextChip}${buildingChip}${retail}${coords ? '' : '<span class="fact-chip is-quiet">ไม่มีจุดบนแผนที่</span>'}</div>
+      <div class="fact-chips">${kindChip}${placeChip}${extentChip}${officialChip}${railChip}${nextChip}${buildingChip}${retail}${coords ? '' : '<span class="fact-chip is-quiet">ไม่มีจุดบนแผนที่</span>'}</div>
       ${actionBar({kind: 'site', site: s, area: {place: districtName(area, s.province), province: provinceName(s.province)}, point: hasPoint(s) ? {lat: s.latitude, lon: s.longitude, role: 'point'} : null})}
       <details class="source-details"><summary>ที่มาและพิกัด</summary>
         <dl class="facts">
@@ -567,7 +569,7 @@ export function renderSite(d, ctx = {}) {
           ${s.address ? `<dt>ที่อยู่</dt><dd>${esc(s.address)}</dd>` : ''}
           ${s.officialArea && !officialShort ? `<dt>เนื้อที่ที่เผยแพร่</dt><dd>${esc(s.officialArea)}</dd>` : ''}
           ${s.extent >= 0 ? '<dt>กรอบพื้นที่</dt><dd>OpenStreetMap (ODbL) · กรอบโดยประมาณ</dd>' : ''}
-          ${s.unit ? `<dt>หน่วยรายงาน</dt><dd>${esc(s.unit.name)}<br><span class="hint">${esc((LINKS[s.link] || LINKS.name).title)}</span></dd>` : ''}
+          ${s.unit ? `<dt>หน่วยรายงาน</dt><dd>${esc(s.unit.name)}<br><span class="hint">${esc((LINKS[s.link] || LINKS.name).title)}</span>${s.linkUrl ? ` ${link(s.linkUrl, 'หน้าที่ยืนยัน')}` : ''}</dd>` : ''}
           ${s.roster.length ? `<dt>ทะเบียน 2566</dt><dd>${s.roster.map(r => `<span class="roster-line">${esc([r.name, r.campus].filter(Boolean).join(' · '))}</span>`).join('<br>')}</dd>` : ''}
           ${u.logo ? `<dt>โลโก้</dt><dd>${link(u.logo.page, 'หน้าที่มาของโลโก้')}<br><span class="hint">ใช้เพื่อระบุมหาวิทยาลัย</span></dd>` : ''}
           <dt>ตรวจ</dt><dd>${esc(thaiDate(s.checked))}</dd>

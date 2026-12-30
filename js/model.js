@@ -108,6 +108,34 @@ export const LINKS = Object.freeze({
   name: Object.freeze({th: 'หน่วยรายงานชื่อเดียวกัน', title: 'ชื่อหน่วยรายงานในแฟ้ม อว. ตรงกับชื่อในทะเบียนสถานศึกษา อว. ปี 2566 ของพื้นที่นี้ทุกตัวอักษร'}),
   'name-ws': Object.freeze({th: 'หน่วยรายงานชื่อเดียวกัน', title: 'ชื่อหน่วยรายงานในแฟ้ม อว. ตรงกับชื่อในทะเบียนสถานศึกษา อว. ปี 2566 ของพื้นที่นี้ เมื่อไม่นับช่องว่าง'}),
   qualified: Object.freeze({th: 'หน่วยรายงานที่ระบุวิทยาเขต', title: 'ชื่อหน่วยรายงานระบุวิทยาเขต และวิทยาเขตมีที่ตั้งทางการที่ตรวจแล้ว'}),
+  // 0.1.42: 38 research_confirmed… — the university's own page places the unit's faculties or programmes here (linkUrl)
+  confirmed: Object.freeze({th: 'หน่วยรายงานของพื้นที่นี้', title: 'ทีมวิจัยยืนยันจากหน้าทางการของมหาวิทยาลัยว่าคณะหรือหลักสูตรของหน่วยรายงานนี้อยู่ที่พื้นที่นี้'}),
+});
+
+/**
+ * What a site is, as the research team records it (29_DEMO_SITES.site_kind), in the reader's words; a chip in the site
+ * panel. A kind without a word here (an explanatory research value) shows no chip — never a guess (0.1.42).
+ */
+export const SITE_KIND = Object.freeze({
+  main_campus: 'ที่ตั้งหลัก',
+  campus: 'วิทยาเขตหรือศูนย์',
+  official_published_campus_with_approximate_extent: 'วิทยาเขตหรือศูนย์',
+  historical_official_site_with_reviewed_osm_reference: 'วิทยาเขตหรือศูนย์',
+  education_area: 'พื้นที่การศึกษา',
+  education_centre: 'ศูนย์การศึกษา',
+  education_training_centre: 'ศูนย์การศึกษา',
+  research_station: 'สถานีวิจัย',
+  research_and_training_centre: 'สถานีวิจัยและฝึกอบรม',
+  field_training_site: 'พื้นที่ฝึกภาคสนาม',
+  medical_teaching_site: 'สถานที่ศึกษาทางการแพทย์',
+  teaching_medical_centre: 'สถานที่ศึกษาทางการแพทย์',
+  academic_unit_education_site: 'ที่ตั้งของคณะ',
+  academic_unit_or_shared_education_site: 'ที่ตั้งของคณะ',
+  operator_named_campus_academic_unit: 'ที่ตั้งของคณะ',
+  academic_unit_contact_office: 'สำนักงานติดต่อ',
+  academic_unit_published_partner_contact_site: 'สำนักงานติดต่อ',
+  coordination_office: 'สำนักงานประสานงาน',
+  learning_area_office: 'สำนักงานประสานงาน',
 });
 
 /** What a site's point is (29_DEMO_SITES.coordinate_status); said in the source details only. */
@@ -117,6 +145,7 @@ export const COORD_TH = Object.freeze({
   extent: 'จุดในกรอบพื้นที่ OpenStreetMap',
   building: 'จุดอาคารที่มีชื่อของมหาวิทยาลัย',
   linked: 'จุดอ้างอิงที่หน้าเว็บของมหาวิทยาลัยเชื่อมไป',
+  osm: 'จุดที่มีชื่อของมหาวิทยาลัยใน OpenStreetMap',
 });
 
 /**
@@ -204,7 +233,7 @@ export function decodeDataset(json, index = null) {
     const district = S.district[i] || '';
     const s = {id: key, kind: 'site', name: S.name[i], uni, type: t, series: t?.series || 9, siteKind: S.kind[i],
       latitude: S.lat[i], longitude: S.lon[i], coord: S.coord[i] || '', province, district, area: district,
-      unit: S.unit[i] >= 0 ? units[S.unit[i]] : null, link: S.link[i] || '',
+      unit: S.unit[i] >= 0 ? units[S.unit[i]] : null, link: S.link[i] || '', linkUrl: S.linkUrl?.[i] || '',
       extent: S.extent[i], extentM2: S.extentM2[i], officialArea: S.officialArea[i] || '', officialUrl: S.officialUrl[i] || '', address: S.address[i] || '',
       faculties: S.faculties[i] || 0, offerings: S.offerings[i] || 0, feeOfferings: S.feeOfferings[i] || 0,
       rail: station(S.rail[i], S.railM[i]), rail2: station(S.rail2[i], S.rail2M[i]), retail: S.retail[i] || [], roster: S.roster[i] || [],

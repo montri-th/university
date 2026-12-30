@@ -108,6 +108,7 @@ COORD_ROLE = [
     ('extent', 'จุดในกรอบพื้นที่ OpenStreetMap'),
     ('building', 'จุดอาคารที่มีชื่อของมหาวิทยาลัย'),
     ('linked', 'จุดอ้างอิงที่หน้าเว็บของมหาวิทยาลัยเชื่อมไป'),
+    ('osm', 'จุดที่มีชื่อของมหาวิทยาลัยใน OpenStreetMap'),
 ]
 GEOM_ROLES = {  # 30_DEMO_GEOMETRY.feature_role → drawn as
     'campus_extent': 'extent', 'faculty_building_footprint': 'building', 'known_faculty_building_footprint': 'building',
@@ -499,7 +500,15 @@ def main():
     if {(r['academic_year_be'], r['semester']) for r in ctx_rows} != {PERIOD}:
         sys.exit('20_INSTITUTION_CONTEXTS: a period other than 2568/2')
     unit_type, levels, sexes = {}, collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+    enrolment_periods = collections.Counter((r['academic_year_be_raw'], r['semester_raw']) for r in tabs['16_ENROLMENT'])
+    if not enrolment_periods.get(PERIOD):
+        sys.exit('16_ENROLMENT: no row of 2568/2')
+    # 16_ENROLMENT holds later semesters too (2569/1 since the research team's file of 2026-12-04, read 2026-12-16): the
+    # demo's period is 2568/2, so only its rows are read; the other semesters are counted in meta.checks, never mixed in
+    checks['enrolmentPeriodsNotRead'] = {f'{y}/{t}': n for (y, t), n in sorted(enrolment_periods.items()) if (y, t) != PERIOD}
     for r in tabs['16_ENROLMENT']:
+        if (r['academic_year_be_raw'], r['semester_raw']) != PERIOD:
+            continue
         cid = r['institution_context_id']
         t = UNIT_TYPE.get(clean(r['institution_type_raw']))
         if not t:
@@ -696,10 +705,16 @@ def main():
                 hist_by_site[s].append(int(sid.rsplit('R', 1)[1]))
         elif sid.startswith('SPATIAL-INSTCTX-'):
             m = r['identity_link_method']
-            kind = 'name' if m.startswith('exact_raw_name') else 'name-ws' if m.startswith('whitespace_only') else 'qualified' if m.startswith('campus-qualified') else ''
+            kind = 'name' if m.startswith('exact_raw_name') else 'name-ws' if m.startswith('whitespace_only') else \
+                'qualified' if m.startswith('campus-qualified') else 'confirmed' if m.startswith('research_confirmed') else ''
+            # confirmed (0.1.42): the research team read the university's own page that places this unit's faculties or
+            # programmes at the site; the page is the link's evidence and is published with it
+            url = public_url(r['source_url']) if kind == 'confirmed' else ''
+            if kind == 'confirmed' and not url:
+                sys.exit(f'{sid}: a confirmed link without a public https source_url')
             for s in jlist(r['matched_campus_site_ids_json']):
                 if kind:
-                    ctx_link.setdefault(sid[len('SPATIAL-'):], []).append((s, kind))
+                    ctx_link.setdefault(sid[len('SPATIAL-'):], []).append((s, kind, url))
     pilot_link = {}
     for r in tabs['34_DEMO_ENROLMENT']:
         if r['campus_site_id'] and r['institution_context_id'] and not r['academic_unit_context_id']:
@@ -708,16 +723,18 @@ def main():
             pilot_link[r['campus_site_id']] = (r['institution_context_id'], (r['academic_year_be'], r['semester']))
     site_unit = {}
     for cid, links in ctx_link.items():
-        for s, kind in links:
+        if len(links) > 1:
+            sys.exit(f'{cid}: one unit links to {len(links)} sites')
+        for s, kind, url in links:
             if s in site_unit and site_unit[s][0] != cid:
                 sys.exit(f'{s}: two units link to one site')
-            site_unit[s] = (cid, kind)
+            site_unit[s] = (cid, kind, url)
     for s, (cid, period) in pilot_link.items():
         if period != PERIOD:
             continue
         if s in site_unit and site_unit[s][0] != cid:
             sys.exit(f'{s}: 34 and 38 link different units')
-        site_unit[s] = (cid, 'pilot')
+        site_unit[s] = (cid, 'pilot', '')
 
     def coord_role(status):
         s = status
@@ -731,10 +748,12 @@ def main():
             return 'building'
         if s.startswith('officially_linked') or s.startswith('official_linked'):
             return 'linked'
+        if s.startswith('osm_named'):  # a named OpenStreetMap point of a site OSM draws no area for (0.1.42)
+            return 'osm'
         return ''
 
     sites, site_points = [], 0
-    conflicts = []
+    conflicts, dropped = [], []
     for r in site_rows:
         sid = r['campus_site_id']
         lat, lon = num(r['latitude']), num(r['longitude'])
@@ -763,7 +782,14 @@ def main():
         link = site_unit.get(sid)
         unit = units[unit_idx[link[0]]] if link else None
         if unit and prov and unit['province'] != prov:
-            conflicts.append({'site': sid, 'pointProvince': prov, 'unitProvince': unit['province']})
+            # a link by name alone (name, name-ws, qualified) that puts the unit in another province than the site's
+            # point is not shown (0.1.42): the name agrees but the place does not, so the research team confirms it on
+            # the university's page first (38 research_confirmed…); a confirmed or pilot link stays and is reported
+            if link[1] in ('name', 'name-ws', 'qualified'):
+                dropped.append({'site': sid, 'unit': link[0], 'link': link[1], 'pointProvince': prov, 'unitProvince': unit['province']})
+                link = unit = None
+            else:
+                conflicts.append({'site': sid, 'link': link[1], 'pointProvince': prov, 'unitProvince': unit['province']})
         t = unit['type'] if unit else unis[uni_idx[uref]]['type']
         hist = [roster_by_rec[n] for n in sorted(set(hist_by_site.get(sid, [])))]
         sites.append({
@@ -772,6 +798,7 @@ def main():
             'extent': r['campus_geometry_id'] if extent_ok else '', 'address': clean(r['address']),
             'officialArea': label_parts(r['official_area_label'])[1], 'officialUrl': public_url(r['official_source_url']),
             'checked': iso(r['checked_on']), 'unit': unit_idx[link[0]] if link else -1, 'link': link[1] if link else '',
+            'linkUrl': link[2] if link else '',
             # the 2566 roster records the research team reviewed into this site: name and campus kind only (the
             # roster's official institution codes are not copied, meta.excludedFields)
             'roster': [{'name': clean(h['institution_name_raw']), 'campus': clean(h['campus_type_raw'])} for h in hist],
@@ -796,8 +823,22 @@ def main():
         {'site': s['key'], 'labelProvince': label_prov[s['key']], 'province': s['province']}
         for s in sites if label_prov[s['key']] and s['province'] and label_prov[s['key']] != s['province']]
     checks['siteUnitProvinceConflicts'] = conflicts
+    checks['siteUnitLinksDropped'] = dropped
     checks['sitesWithoutPoint'] = [s['key'] for s in sites if s['lat'] is None]
     checks['sitesWithoutProvince'] = [s['key'] for s in sites if not s['province']]
+    # candidates for the research team, never applied (0.1.42): a unit with no site whose university has exactly one site
+    # in the unit's province, and that site names no unit — the next round confirms each on the university's own page
+    # (38 research_confirmed…) or says why not (docs/CAMPUS_ROUNDS.md)
+    linked_units = {s['unit'] for s in sites if s['unit'] >= 0}
+    cands = []
+    for i, u in enumerate(units):
+        if i in linked_units:
+            continue
+        here = [s for s in sites if s['uni'] == uni_idx[u['uni']] and s['province'] == u['province']]
+        if len(here) == 1 and here[0]['unit'] < 0:
+            cands.append({'unit': u['key'], 'unitName': u['name'], 'province': u['province'], 'students': u['students'],
+                          'site': here[0]['key'], 'siteName': here[0]['name']})
+    checks['unitSiteCandidates'] = sorted(cands, key=lambda c: -c['students'])
 
     # rail and retail per site
     retail = collections.defaultdict(list)
@@ -1113,7 +1154,9 @@ def main():
                        'file': 'data/venues.json', 'sha256': sha256_file(shop_path)},
             'districts': {'source': a.frames_ref, 'use': 'a site’s เขต/อำเภอ by its point, at build time'},
             'logos': {'file': os.path.basename(a.logo_zip), 'sha256': sha256_file(a.logo_zip), 'tab': 'LOGO_LIBRARY',
-                      'rights': 'Source artwork retained. Reuse terms not established in source. (LOGO_LIBRARY.rights_notice)'},
+                      'rights': 'Source artwork retained. Reuse terms not established in source. (LOGO_LIBRARY.rights_notice)',
+                      # every collected row of the library ships (scripts/logos.py), the later packages' files with them
+                      'files': sum(1 for u in unis if u.get('logo'))},
         },
         'types': [{'id': t[0], 'th': t[1], 'en': t[2]} for t in TYPES],
         'excludedFields': EXCLUDED,
@@ -1136,7 +1179,7 @@ def main():
             'type': [type_ids.index(s['type']) if s['type'] else -1 for s in sites], 'kind': col(sites, 'kind'),
             'lat': col(sites, 'lat'), 'lon': col(sites, 'lon'), 'coord': col(sites, 'coord'),
             'province': [prov_i[s['province']] if s['province'] else -1 for s in sites], 'district': col(sites, 'district'),
-            'unit': col(sites, 'unit'), 'link': col(sites, 'link'), 'extent': col(sites, 'extentGeom'), 'extentM2': col(sites, 'extentM2'),
+            'unit': col(sites, 'unit'), 'link': col(sites, 'link'), 'linkUrl': col(sites, 'linkUrl'), 'extent': col(sites, 'extentGeom'), 'extentM2': col(sites, 'extentM2'),
             'officialArea': col(sites, 'officialArea'), 'officialUrl': col(sites, 'officialUrl'), 'address': col(sites, 'address'),
             'faculties': col(sites, 'faculties'), 'offerings': col(sites, 'offerings'), 'feeOfferings': col(sites, 'feeOfferings'),
             'rail': col(sites, 'rail'), 'railM': col(sites, 'railM'), 'rail2': col(sites, 'rail2'), 'rail2M': col(sites, 'rail2M'),

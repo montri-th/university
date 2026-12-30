@@ -107,11 +107,15 @@ test('a campus names its unit’s other faculties without a location, never plac
   assert.ok(located.length >= 20, `${located.length} located`);
   const placed = new Set(located.map(f => f.uf).filter(i => i >= 0));
   assert.equal(rest.length, chula.unit.faculties.filter((f, k) => !placed.has(k) && f.kind !== 'none' && f.kind !== 'campus').length, 'the unit’s other academic units, by index');
-  assert.ok(rest.length > 0 && rest.length < chula.unit.faculties.length);
+  assert.ok(rest.length < chula.unit.faculties.length);
   assert.ok(!rest.some(f => located.some(l => l.name === f.name)), 'a located faculty is not listed again');
-  const t = text(renderSite(buildSiteDetail(chula, {data, campus, siteIndex: i}), ctx));
-  assert.match(t, new RegExp(`คณะอื่นตามหน่วยรายงาน ${rest.length} คณะ · ยังไม่มีตำแหน่งบนแผนที่`));
-  assert.match(t, new RegExp(`${rest[0].name} ${rest[0].students.toLocaleString('en-US')} คน`));
+  // since the campus round of 2026-12-30 every Chula academic unit has a place; the list is read on a campus that
+  // still has unlocated faculties
+  const [other, k] = data.sites.map((s, j) => [s, j]).find(([s, j]) => s.unit && unlocatedOf(s, facultiesOf(s, j, campus)).length > 0);
+  const left = unlocatedOf(other, facultiesOf(other, k, campus));
+  const t = text(renderSite(buildSiteDetail(other, {data, campus, siteIndex: k}), ctx));
+  assert.match(t, new RegExp(`คณะอื่นตามหน่วยรายงาน ${left.length} คณะ · ยังไม่มีตำแหน่งบนแผนที่`));
+  assert.match(t, new RegExp(`${left[0].name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ${left[0].students.toLocaleString('en-US')} คน`));
   // A located faculty the research data gives no academic unit keeps a row of exactly its name out of the list.
   for (const [k, s] of data.sites.entries()) {
     if (!s.unit) { assert.deepEqual(unlocatedOf(s, facultiesOf(s, k, campus)), [], `${s.id}: no unit, no list`); continue; }
