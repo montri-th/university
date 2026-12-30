@@ -37,6 +37,6 @@ Then the rebuild of `DATA_METHOD.md` §13, the tests, and a comparison with the 
 
 1. The pilot (0.1.42): Chulalongkorn, Thammasat, Mahidol, and the National Sports University's Bangkok campus (a link across provinces).
 2. `unitSiteCandidates` and the OpenStreetMap extents already in `30_DEMO_GEOMETRY` that wait for a site row (wave 1, 0.1.43: 114 of 118 units confirmed, 2 teach at several sites, 2 not confirmed; 32 extents matched, 7 new sites).
-3. The universities with the most students in units without a site, twenty at a time.
-4. The multi-campus networks (Mahachulalongkornrajavidyalaya, Mahamakut, Ramkhamhaeng, Sukhothai Thammathirat, the National Sports University, the Rajamangala and Rajabhat networks).
+3. The universities with the most students in units without a site, twenty at a time (wave 2, 0.1.44: 14 universities, the others of the first twenty are networks).
+4. The multi-campus networks (Mahachulalongkornrajavidyalaya, Mahamakut, Ramkhamhaeng, Sukhothai Thammathirat, the National Sports University, the Rajamangala and Rajabhat networks; wave 3, 0.1.44: 28 universities).
 5. Everything else: extents, published areas and faculty places for every university.
