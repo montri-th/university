@@ -698,6 +698,7 @@ def main():
     geoms = {r['geometry_id']: r for r in tabs['30_DEMO_GEOMETRY']}
     hist_by_site = collections.defaultdict(list)  # site → 2566 roster record numbers the research team matched to it
     ctx_link = {}
+    multi_units = set()  # units the research team found teaching at several sites: the faculties place them (0.1.43)
     for r in tabs['38_CAMPUS_SPATIAL_STATUS']:
         sid = r['spatial_scope_id']
         if sid.startswith('SPATIAL-MHESI2566-R'):
@@ -705,6 +706,8 @@ def main():
                 hist_by_site[s].append(int(sid.rsplit('R', 1)[1]))
         elif sid.startswith('SPATIAL-INSTCTX-'):
             m = r['identity_link_method']
+            if m.startswith('research_multi_campus_unit_not_linked'):
+                multi_units.add(sid[len('SPATIAL-'):])
             kind = 'name' if m.startswith('exact_raw_name') else 'name-ws' if m.startswith('whitespace_only') else \
                 'qualified' if m.startswith('campus-qualified') else 'confirmed' if m.startswith('research_confirmed') else ''
             # confirmed (0.1.42): the research team read the university's own page that places this unit's faculties or
@@ -830,9 +833,10 @@ def main():
     # in the unit's province, and that site names no unit — the next round confirms each on the university's own page
     # (38 research_confirmed…) or says why not (docs/CAMPUS_ROUNDS.md)
     linked_units = {s['unit'] for s in sites if s['unit'] >= 0}
+    checks['unitsMultiCampus'] = sorted(multi_units)
     cands = []
     for i, u in enumerate(units):
-        if i in linked_units:
+        if i in linked_units or u['key'] in multi_units:
             continue
         here = [s for s in sites if s['uni'] == uni_idx[u['uni']] and s['province'] == u['province']]
         if len(here) == 1 and here[0]['unit'] < 0:

@@ -42,7 +42,9 @@ test('the next round’s candidates: a unit with no site, the one free site of i
   const report = readJSON('data/build-report.json').checks;
   const units = new Map(data.units.map(u => [u.id, u]));
   const sites = new Map(data.sites.map(s => [s.id, s]));
+  const multi = new Set(report.unitsMultiCampus);
   for (const c of report.unitSiteCandidates) {
+    assert.ok(!multi.has(c.unit), `${c.unit} teaches at several sites: not a candidate`);
     const u = units.get(c.unit), s = sites.get(c.site);
     assert.ok(u && s, `${c.unit} → ${c.site}`);
     assert.equal(u.site, null, `${c.unit} has no site yet`);
