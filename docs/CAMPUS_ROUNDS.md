@@ -39,4 +39,4 @@ Then the rebuild of `DATA_METHOD.md` §13, the tests, and a comparison with the 
 2. `unitSiteCandidates` and the OpenStreetMap extents already in `30_DEMO_GEOMETRY` that wait for a site row (wave 1, 0.1.43: 114 of 118 units confirmed, 2 teach at several sites, 2 not confirmed; 32 extents matched, 7 new sites).
 3. The universities with the most students in units without a site, twenty at a time (wave 2, 0.1.44: 14 universities, the others of the first twenty are networks).
 4. The multi-campus networks (Mahachulalongkornrajavidyalaya, Mahamakut, Ramkhamhaeng, Sukhothai Thammathirat, the National Sports University, the Rajamangala and Rajabhat networks; wave 3, 0.1.44: 28 universities).
-5. Everything else: extents, published areas and faculty places for every university.
+5. Everything else: extents, published areas and faculty places for every university (wave 4, 0.1.45: 128 universities and institutions; then a points round for the sites without a point, from the OpenStreetMap extract by the sites' own names).
