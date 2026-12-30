@@ -18,7 +18,7 @@ fixtures, not constants.
 - **ประเภทสถาบัน** = จัดกลุ่มเพื่ออ่านแผนที่ จากประเภทสถาบันในแฟ้ม อว. (`16_ENROLMENT.institution_type_raw`): รัฐในกำกับ · รัฐ (จำกัดรับ) · รัฐ (ไม่จำกัดรับ) · ราชภัฏ · ราชมงคล · เอกชน · สถาบันและวิทยาลัยเอกชน · นอกสังกัด อว. · สถาบันต่างประเทศ · นานาชาติ (0.1.14: สถาบันที่ไม่มีในแฟ้ม อว. แต่ทีมวิจัยระบุขอบเขตว่าเป็นมหาวิทยาลัยต่างประเทศที่เปิดในไทยหรือสถาบันบัณฑิตศึกษานานาชาติ, `40_UNIVERSITY_COVERAGE.coverage_scope`) ไม่ได้บอกคุณภาพหรืออันดับ
 - **ระดับ** = คอลัมน์ระดับของแฟ้ม: ป.ตรี · ป.โท · ป.เอก · อื่น ๆ (ปวช. ปวส. ประกาศนียบัตรบัณฑิต ประกาศนียบัตรบัณฑิตชั้นสูง ประกาศนียบัตร และอนุปริญญา)
 - **คณะของหน่วยรายงาน** = ป้ายคณะในแฟ้ม (`FAC_NAME`) พร้อมนักศึกษาชาย/หญิงตามแฟ้ม ป้ายเป็นของแฟ้ม ไม่ได้ยืนยันว่าเป็นหน่วยงานแยก
-- **วิทยาเขต** (“แห่ง” บนแผนที่) = พื้นที่ของมหาวิทยาลัยที่ทีมวิจัยตรวจสำหรับเดโม (`29_DEMO_SITES`, 421 แห่ง) ไม่ใช่สำมะโนวิทยาเขตที่เปิดสอน และชื่อพื้นที่บางแห่งมาจาก OpenStreetMap
+- **วิทยาเขต** (“แห่ง” บนแผนที่) = พื้นที่ของมหาวิทยาลัยที่ทีมวิจัยตรวจสำหรับเดโม (`29_DEMO_SITES`, 432 แห่ง) ไม่ใช่สำมะโนวิทยาเขตที่เปิดสอน และชื่อพื้นที่บางแห่งมาจาก OpenStreetMap
 - **การเปลี่ยนแปลงของนักศึกษา** (แนวโน้มนักศึกษา และแผนที่ “การเปลี่ยนแปลง”) = นักศึกษาของหน่วยวิชาการ (คณะ) เดียวกันในภาค 2 ปีการศึกษา 2567 เทียบภาค 2 ปีการศึกษา 2568 รวมทุกชั้นปีตามแฟ้ม อว. นับเฉพาะคณะที่รายงานทั้งสองภาค (“คนในหน่วยเดียวกัน”) คณะที่เปิดใหม่ ปิด หรือเปลี่ยนชื่อการรายงานไม่ถูกนับทั้งสองฝั่ง จึงบอกเสมอว่าเทียบได้กี่ % ของนักศึกษาวันนี้ · ไม่เทียบภาค 1 กับภาค 2 (ภาค 1 มีนักศึกษามากกว่าภาค 2 ของปีเดียวกันเสมอ) · **ฐานน้อย** = นักศึกษาที่เทียบได้ในภาค 2/2567 น้อยกว่า 1,000 คน (คณะ: 200 คน) แสดงการเปลี่ยนแปลงเป็นจำนวนคน ไม่แสดง % และไม่ลงสี · ไม่ใช่อัตราการรับเข้า จำนวนผู้สมัคร หรือการคาดการณ์ ลดหรือเพิ่มไม่ได้บอกว่าดีหรือแย่
 - **นักศึกษาตามหน่วยรายงาน** (บนหน้าวิทยาเขต) = นักศึกษาของหน่วยรายงานที่ผูกกับวิทยาเขตนั้น บอกชื่อหน่วยและวิธีผูก (ตรงกับรายชื่อนำร่อง · ชื่อตรงกับทะเบียน อว. 2566 ทุกตัวอักษร · ตรงเมื่อไม่นับช่องว่าง · ชื่อที่ระบุวิทยาเขต) ไม่ใช่จำนวนคนในพื้นที่นั้น วิทยาเขตที่ไม่มีหน่วยผูกไม่แสดงตัวเลขนักศึกษา (ไม่ใช่ 0)
 - **กรอบราว N ไร่** = พื้นที่ของกรอบจาก OpenStreetMap ที่ทีมวิจัยจับคู่ (ตร.ม. ÷ 1,600) เป็นค่าประมาณ ไม่ใช่โฉนด แนวเขตตามกฎหมาย หรือเนื้อที่ทางการ · **เนื้อที่** = ตามที่มหาวิทยาลัยเผยแพร่ แสดงตามที่เขียนไว้
@@ -48,7 +48,7 @@ fixtures, not constants.
 ## 2. Two grains, never added to each other
 
 - **Unit** = a reporting institution context of the student file 2568/2 (`20_INSTITUTION_CONTEXTS`, 303 rows): the students as the source sums them, the province the source names for the unit, the institution type of `16_ENROLMENT`, the faculties and levels of `16_ENROLMENT` (each unit's faculties and levels add up to its students; `tests/data.test.js`). A unit is a reporting path, not a place.
-- **Site** = a campus area the research team reviewed for the demo (`29_DEMO_SITES`, 421 rows since the research team's national pass of 2026-12-02 (190 before); 403 with a point, 164 with an extent): a published or reviewed reference point, an approximate extent, faculty memberships, programmes and fees for the pilot campuses, the nearest stations.
+- **Site** = a campus area the research team reviewed for the demo (`29_DEMO_SITES`, 432 rows since the campus round of 2026-12-30 — 421 after the research team's national pass of 2026-12-02, 190 before; 411 with a point, 170 with an extent): a published or reviewed reference point, an approximate extent, faculty memberships, programmes and fees for the pilot campuses, the nearest stations.
 - **Students are counted per unit and summed per province only.** A unit's students are never allocated to a site, a polygon, a building or a district (`30_DEMO_GEOMETRY.physical_student_allocation_allowed = FALSE`; `38_CAMPUS_SPATIAL_STATUS`: “ห้ามจัดสรรยอดนักศึกษาลง polygon”).
 - A university (`01_UNIVERSITIES`, 173 shown: 156 with units, the others with sites or roster points only; 24 with neither are not shown) sums its units; the units of the latest period carry the `01_UNIVERSITIES` totals.
 
@@ -135,7 +135,7 @@ A site's เขต/อำเภอ (shown on its chip) is the district outline i
 
 A province goes on to its districts and their subdistricts for campuses only: `at=BKK/D/1002`, `at=BKK/S/100201`. The codes, the names and the outlines of the subdistricts are those CityMETER · Administrative Area publishes (`../administrativearea/data/subdistricts/<CODE>.json`, format `citymeter-subdistricts/1`), read by relative URL one province at a time and never copied here. They are frames for navigation and counting, not an official boundary certificate.
 
-- **What is counted.** One campus is one, at the point the page draws it. 403 of 421 campuses have a point and stand in a district and a subdistrict (95.7%); the other 18 stay with their province and are said as “ไม่ระบุเขต/อำเภอ”.
+- **What is counted.** One campus is one, at the point the page draws it. 411 of 432 campuses have a point and stand in a district and a subdistrict (95.1%); the other 21 stay with their province and are said as “ไม่ระบุเขต/อำเภอ”.
 - **Students stay at the province.** The student file names a province for each reporting unit and nothing finer, so an area below a province shows no sum of students; a campus names its reporting unit's figure as that unit's (§4).
 - **The sum.** The subdistricts of a district plus “ไม่ระบุแขวง/ตำบล” are its campuses, and the districts of a province plus “ไม่ระบุเขต/อำเภอ” are the campuses of the province (`tests/sublevel.test.js`).
 - **Not known is not zero.** An area without a campus reads as none only when every campus above it has a place; otherwise it is hatched, because one of them may stand there.
@@ -143,22 +143,26 @@ A province goes on to its districts and their subdistricts for campuses only: `a
 
 ## 4. Site ↔ unit links
 
-A site shows the students of at most one unit, and a unit is linked to at most one site (`tests/data.test.js`). 135 sites are linked (1,469,223 students of their units):
+A site shows the students of at most one unit, and a unit is linked to at most one site (`tests/data.test.js`; a unit that lists more than one site in 38 stops the build). 138 sites are linked (1,466,949 students of their units):
 
 | Link | Count | Rule |
 |---|---|---|
 | `pilot` | 11 | `34_DEMO_ENROLMENT` links the unit to the pilot campus (period 2568/2) |
-| `name` | 98 | `38_CAMPUS_SPATIAL_STATUS`: the unit's raw name equals the name of the 2566 roster site the research team reviewed into this site, letter for letter |
-| `name-ws` | 25 | the same, equal once whitespace is ignored |
+| `name` | 97 | `38_CAMPUS_SPATIAL_STATUS`: the unit's raw name equals the name of the 2566 roster site the research team reviewed into this site, letter for letter |
+| `name-ws` | 24 | the same, equal once whitespace is ignored |
 | `qualified` | 1 | a campus-qualified unit name matched to an official campus extent |
+| `confirmed` | 5 | since 0.1.42: 38 `identity_link_method` `research_confirmed…` — the research team read the university's own page (or a government page) that places the unit's faculties or programmes at the site; the page (`source_url`) is published with the link (“หน้าที่ยืนยัน”) and the build stops without one |
 
-The source details of a site say which rule made its link (`js/model.js#LINKS`). Two linked sites have their point in another province than their unit's (`meta.checks.siteUnitProvinceConflicts`): Mahidol's Salaya campus (Nakhon Pathom) and the National Sports University's Bangkok campus (point in Pathum Thani), both reported under Bangkok. The research team read both again on 2026-12-03 and kept the units as the file reports them: the students stay in the unit's province.
+The source details of a site say which rule made its link (`js/model.js#LINKS`). A link by name alone (`name`, `name-ws`, `qualified`) that puts the unit in another province than the site's point is not shown (`meta.checks.siteUnitLinksDropped`, none in 0.1.42): the names agree but the places do not, so the research team confirms it first. A confirmed or pilot link across provinces stays and is listed in `meta.checks.siteUnitProvinceConflicts`: one in 0.1.42, the National Sports University's Bangkok campus, whose official address is in Thanyaburi, Pathum Thani, while the student file reports the unit under Bangkok — the students stay in the unit's province. A unit whose faculties study on several campuses is not linked to any of them (38 `research_multi_campus_unit_not_linked`): since 0.1.42 Mahidol's Bangkok unit (16,284 students; faculties at Phaya Thai, Bangkok Noi and Salaya), which the name rule had linked to Salaya; Salaya names the Nakhon Pathom unit (12,853 students, all its faculties there). Its faculties carry the places (§6).
+
+The build lists the next round's candidates and never applies them (`meta.checks.unitSiteCandidates`, 118 units, 205,331 students in 0.1.42): a unit with no site whose university has exactly one site in the unit's province, that site naming no unit. How a round runs: `docs/CAMPUS_ROUNDS.md`.
 
 ## 5. Points, extents and faculty geometry
 
-- **Point** of a site (`29_DEMO_SITES.coordinate_status`), shown in the source details: a reference point the university or its operator publishes · a 2566 roster point the research team checked against the OpenStreetMap extent · a point inside the extent · a building that carries the university's name · a point a university page links to. 18 sites have no point (they count everywhere except as a pin). Since 0.1.16 every site has a province: from its point, else its unit, else its roster records, else the province its official label names — 9 sites (`meta.checks.sitesProvinceFromLabel` in `data/build-report.json`; the research team filled the label of 16 sites without a point on 2026-12-03).
-- **Official label** (`29_DEMO_SITES.official_area_label`) is “<place> | <area>”, the research team's reading of the university's page: the place (ตำบล … อำเภอ … จังหวัด …) is read for the province only — the address carries it on screen — and the area the university publishes is shown as written: a single figure as a chip (“เนื้อที่ 848 ไร่”), a longer note under the sources (“เนื้อที่ที่เผยแพร่”). No label names another province than its site's point or unit (`meta.checks.siteLabelProvinceConflicts`, empty). The national pass (0.1.14) put the place before the area; until 0.1.16 the whole label stood under “เนื้อที่ที่เผยแพร่”, so 399 places read as an area and the three single figures of 0.1.13 (Kasetsart Bangkhen 848 ไร่, the Suphan Buri learning area 761 ไร่, Mahasarakham's in-town area 368 ไร่) lost their chip. 14 sites publish an area: 3 as a chip, 11 as a note.
-- **Extents and faculty geometry** (`30_DEMO_GEOMETRY`, 407 features): `extent` 165, faculty `building` 138, `shared` building 13, faculty `area` 16, faculty `point` 75. Each feature carries an interior point (`pt`) computed at build time for the building join. Geometry stays on its own site (`tests/data.test.js`).
+- **Point** of a site (`29_DEMO_SITES.coordinate_status`), shown in the source details: a reference point the university or its operator publishes · a 2566 roster point the research team checked against the OpenStreetMap extent · a point inside the extent · a building that carries the university's name · a point a university page links to · since 0.1.42 a named OpenStreetMap point (`osm_named…`) of a site OSM draws no area for. 21 sites have no point (they count everywhere except as a pin). Since 0.1.16 every site has a province: from its point, else its unit, else its roster records, else the province its official label names — 12 sites (`meta.checks.sitesProvinceFromLabel` in `data/build-report.json`; the research team filled the label of 16 sites without a point on 2026-12-03).
+- **Official label** (`29_DEMO_SITES.official_area_label`) is “<place> | <area>”, the research team's reading of the university's page: the place (ตำบล … อำเภอ … จังหวัด …) is read for the province only — the address carries it on screen — and the area the university publishes is shown as written: a single figure as a chip (“เนื้อที่ 848 ไร่”), a longer note under the sources (“เนื้อที่ที่เผยแพร่”). No label names another province than its site's point or unit (`meta.checks.siteLabelProvinceConflicts`, empty). The national pass (0.1.14) put the place before the area; until 0.1.16 the whole label stood under “เนื้อที่ที่เผยแพร่”, so 399 places read as an area and the three single figures of 0.1.13 (Kasetsart Bangkhen 848 ไร่, the Suphan Buri learning area 761 ไร่, Mahasarakham's in-town area 368 ไร่) lost their chip. 30 sites publish an area: 13 as a chip, 17 as a note (14 before the campus round of 2026-12-30).
+- **What a site is** (`29_DEMO_SITES.site_kind`, since 0.1.42 a chip in the site panel, `js/model.js#SITE_KIND`): ที่ตั้งหลัก · วิทยาเขตหรือศูนย์ · พื้นที่การศึกษา · ศูนย์การศึกษา · สถานีวิจัย · พื้นที่ฝึกภาคสนาม · สถานที่ศึกษาทางการแพทย์, and the older research words that name a faculty site or an office; an explanatory research value (such as `physical_site_as_officially_published_not_assumed_legal_campus`) shows no chip.
+- **Extents and faculty geometry** (`30_DEMO_GEOMETRY`, 421 features): `extent` 171, faculty `building` 138, `shared` building 13, faculty `area` 24, faculty `point` 75. Since 0.1.42 a faculty without a building of its own may carry the OpenStreetMap area named for it (`osm_named_faculty_area_approximate`: Mahidol's Phaya Thai faculties and Siriraj), approximate and never legal. Each feature carries an interior point (`pt`) computed at build time for the building join. Geometry stays on its own site (`tests/data.test.js`).
 - **Roster points** (83 since the national pass; 162 before): records of the 2566 roster with a candidate point inside Thailand that no reviewed site represents. 9 records whose point lies in another province than the record's own are not drawn (`meta.checks.rosterPointsNotDrawn`).
 
 ## 6. Faculties, programmes, fees, quality
@@ -324,11 +328,19 @@ Owner 2026-11-12 07:31, VERBATIM: “ในต่างจังหวัดท�
 
 ## 12. Research follow-ups (reported, not patched in `data/`)
 
-- 2 linked sites whose point lies in another province than their unit's (§4; 3 before the national pass); read again by
-  the research team on 2026-12-03 and kept as the file reports them.
+- 1 linked site whose point lies in another province than its unit's, confirmed on a government page (§4; 2 before the
+  campus round of 2026-12-30, 3 before the national pass).
+- 118 unit–site candidates for the next campus round (§4, `docs/CAMPUS_ROUNDS.md`).
+- 3 sites of the campus round have no point: OpenStreetMap has neither an area nor a point for Chulalongkorn's Lai Nan
+  station (Wiang Sa, Nan), its veterinary training centre (Mueang Nakhon Pathom) or its Si Chang marine station.
+- `16_ENROLMENT` holds the 2569/1 student file too since the research team's pass of 2026-12-16 (22,718 rows): the
+  demo's period stays 2568/2 and the build reads only its rows (`meta.checks.enrolmentPeriodsNotRead`); moving to
+  2569/1 is a separate decision (a first semester is never set beside a second, §2a).
+- `30_DEMO_GEOMETRY` `GEOM-NATIONAL-FACULTY-RELATION-3061712` (Chula pilot): `area_m2_derived` 3,823 m² against a
+  geodesic area of 7,073 m² for its rings (`scripts/check-campus-rows.py`); the research team reads it again.
 - 9 roster points in another province than their record's (§5).
-- 18 sites without a point (`data/build-report.json`); every one has a province since 0.1.16 (§5).
-- 3 sites outside the building units (§10a).
+- 21 sites without a point (`data/build-report.json`); every one has a province since 0.1.16 (§5).
+- 4 sites outside the building units (§10a; since 0.1.42 Mahidol's Sop Prap research centre in Lampang).
 - Tuition (§6b), after the research team's pass of 2026-12-03 (payer category of 2,912 rows, track of Kalasin's 6,
   RMUTI's 5 and Payap's 36 rows, faculty names of 346 rows, Northern College confirmed): Mae Fah Luang's 39 bachelor
   rows stay “ไม่ระบุในประกาศ” because its notice prints no track, so it has no figure; Nakhon Pathom Rajabhat's clause
@@ -354,12 +366,16 @@ Owner 2026-11-12 07:31, VERBATIM: “ในต่างจังหวัดท�
 ```sh
 # 1. The owner's .xlsx export of the research master (internal, never committed) → one CSV per tab
 python3 -I scripts/xlsx-to-csv.py <export.xlsx> <tabs-dir>
+# 1a. The gate of a campus round (docs/CAMPUS_ROUNDS.md): the round's rows against the rules; errors stop the round
+python3 -I scripts/check-campus-rows.py --tabs <tabs-dir> --uni <UNIREF-…> … --out findings.json
+#     OpenStreetMap candidates for the research team, offline, from a Geofabrik extract
+python3 -I scripts/osm-campus-candidates.py --pbf thailand-YYMMDD.osm.pbf --patterns patterns.json --out cand.json
 # 1b. data/tuition.json — tab 42_TUITION_TIERS of the same export (needs data/universities.json; run after step 2
 #     when the institutions change)
 python3 -I scripts/build-tuition.py --tabs <tabs-dir> --checked <YYYY-MM-DD>
 # 2. The dataset (stops when a tab does not match the export manifest or a reconciliation fails)
 python3 -I scripts/build-data.py --tabs <tabs-dir> --xlsx <export.xlsx> \
-  --logos <folder of the library's files> --logo-zip <university-web-logos-2026-11-09.zip> \
+  --logos <folder of the library's files (every collected row's file)> --logo-zip <university-web-logos-2026-11-09.zip> \
   --index data/area-index.json --frames <montri-th/school@793da70>/data/frames --units data/building-units \
   --transit <montri-th/transit checkout> --shopping <montri-th/shoppingcenter checkout> \
   --read-on <YYYY-MM-DD> --sheet-modified <the sheet's modifiedTime> --out data --assets assets
@@ -372,6 +388,8 @@ python3 -I scripts/build-admission.py --tabs <tabs-dir> --checked <YYYY-MM-DD>
 ```
 
 Rebuilt on 2026-11-12 from the same inputs, the three data files equalled the earlier build of that day apart from the sheet's address, which the build no longer writes, and the 15 logos were byte-identical; the shipped files are that rebuild. `scripts/xlsx-to-csv.py` reproduced the SHA-256 of all 43 tabs.
+
+Release 0.1.42 was built from the export of 2026-12-30 (after the campus round of Chulalongkorn, Thammasat and Mahidol): against 0.1.41 the data differ only in the sites, geometry, faculty memberships and links of those three universities and the National Sports University's Bangkok campus (now `confirmed`), the geometry indexes that shift with the 14 new features, `meta`, and six logos of the first package that now ship as the smaller copies `scripts/logos.py` makes (their originals are unchanged); `data/tuition.json` and `data/admission.json` are byte-identical. Every collected logo's original must be in `--logos`: the two packages in the research team's logo folder, and for the three marks added after them the shipped file, which is the original (same SHA-256).
 
 Release 0.1.2 was built from the export taken after the Chula pilot (§6a): against 0.1.1 the data differ only in `meta.tabs`, `meta.exportSha256`, Chulalongkorn's faculty count (1 → 20), the 19 new geometries and memberships, each membership's `uf`, and `meta.checks`; the logos are byte-identical.
 
