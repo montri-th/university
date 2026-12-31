@@ -1,5 +1,7 @@
 # CityMETER University — verification
 
+**Release 0.1.49 (2026-12-31, cache tag `20261231-r7`):** citymeter-shell 0.13.0. Shared code only: this page looks and works as before. This demo's own tests pass.
+
 **Release 0.1.48 (2026-12-31, cache tag `20261231-r5`):** citymeter-shell 0.12.0: how much the page is used is counted in totals, without knowing who; a line under the answer says what is counted and turns it off. No data file changes. This demo's own tests pass.
 
 **Release 0.1.47 (2026-12-31, cache tag `20261231-r4`):** a campus lists a faculty once, the page says where an added-up or renamed figure stands in the student file, and Southeast Bangkok University's reporting unit teaches at two campuses again.
