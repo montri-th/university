@@ -552,6 +552,9 @@ export default {
     [re(`อีก ${N} คณะ`), (m, t) => plural(t, m[1], 'more faculty', 'more faculties')],
     [re(`${N} คณะ · ยังไม่มีตำแหน่งบนแผนที่`), (m, t) => `${plural(t, m[1], 'faculty', 'faculties')} · not yet placed on the map`],
     [re(`${N} คนตามหน่วยรายงาน`), (m, t) => `${students(t, m[1])} by reporting unit`],
+    // A faculty the student file writes under another name, or in several rows (0.1.47): the names stay Thai.
+    [re('ชื่อในแฟ้ม อว\\. (.+)'), (m, t) => `${t.name(m[1])} in the MHESI file`],
+    [re('รวมจากแฟ้ม อว\\. (.+) คน'), (m, t) => `${m[1].split(' + ').map(x => { const r = /^(?:(.+) )?([\d,]+)$/.exec(x); return r ? `${r[1] ? `${t.name(r[1])} ` : ''}${r[2]}` : t.name(x); }).join(' + ')} students added up from the MHESI file`],
     [re(`${N} คน`), (m, t) => students(t, m[1])],
     [re(`${N} หน่วย`), (m, t) => plural(t, m[1], 'unit', 'units')],
     [re(`อีก ${N} หน่วย`), (m, t) => plural(t, m[1], 'more unit', 'more units')],

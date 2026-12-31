@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
 """Check the research team's campus rows (29, 30, 31, 38, 39) before a rebuild — the gate of every campus round.
 
-  python3 -I scripts/check-campus-rows.py --tabs <tabs-dir> [--uni UNIREF-… …] [--out report.json]
+  python3 -I scripts/check-campus-rows.py --tabs <tabs-dir> [--previous <tabs-dir>] [--accept SPATIAL-INSTCTX-… …]
+                                          [--uni UNIREF-… …] [--out report.json]
 
 Reads the same CSV tabs as scripts/build-data.py (scripts/xlsx-to-csv.py output, hash-checked) and reports every row
 that breaks a rule the build or the method relies on. Errors stop the round (exit 1): the build would stop, or the page
 would show something the evidence does not hold. Warnings go back to the research team with the row id. --uni limits
 the report to some universities (rows of others are still read, for the joins). A link between a unit and a site in
 two provinces is the build's to find (it places points in districts): meta.checks.siteUnitLinksDropped and
-siteUnitProvinceConflicts in data/build-report.json. Prints a short summary; --out writes every finding as JSON.
-Never writes to the sheet or to data/.
+siteUnitProvinceConflicts in data/build-report.json. --previous is the export of the round before: a unit whose confirmed
+campus, or whose “teaches at several campuses”, changed since then is an error until someone has read why and names it in
+--accept (wave 4 of 2026-12-31 took back a decision of wave 1 and nobody saw it). Prints a short summary; --out writes
+every finding as JSON. Never writes to the sheet or to data/.
 """
 import argparse
 import collections
+import difflib
 import importlib.util
+import itertools
 import json
 import os
 import re
 import sys
+from urllib.parse import urlsplit
 
 from pyproj import Geod
 from shapely.geometry import shape
@@ -34,9 +40,48 @@ YOLK = {'R0', 'R1', 'R2', 'R3', 'R4', 'R5', ''}
 PLACE_WORD = re.compile(r'^(ตำบล|แขวง|อำเภอ|เขต|จังหวัด|กรุงเทพ)')
 
 
+def decision(row):
+    """What the research team decided about a reporting unit (38): its campus, several campuses, or nothing yet."""
+    m = row['identity_link_method']
+    if m.startswith('research_multi_campus_unit_not_linked'):
+        return 'several campuses'
+    if m.startswith('research_confirmed'):
+        return ', '.join(B.jlist(row['matched_campus_site_ids_json']))
+    return ''
+
+
+def websites(group):
+    """The hosts the rows of one faculty give as its page → whether one of them is the host's front page."""
+    out = {}
+    for r in group:
+        u = urlsplit(r['faculty_information_url'])
+        if u.netloc:
+            out[u.netloc] = out.get(u.netloc, False) or u.path in ('', '/')
+    return out
+
+
+def maybe_one_faculty(a, b, own):
+    """Why two faculties of one campus (B.faculty_groups) may be one under an old and a new name, or ''.
+
+    own: the hosts exactly two faculties of the campus give — a faculty's own website, not a page of the university."""
+    na, nb = (B.squeeze(g[0]['faculty_name_th']) for g in (a, b))
+    wa, wb = websites(a), websites(b)
+    for host in own & set(wa) & set(wb):
+        if wa[host] or wb[host]:
+            return f'both give {host}'
+    unlinked = not all(any(r['academic_unit_context_id'] for r in g) for g in (a, b))
+    if unlinked and min(len(na), len(nb)) >= 8 and (na in nb or nb in na):
+        return 'one name holds the other, and one row names no academic unit'
+    if difflib.SequenceMatcher(None, na, nb).ratio() >= 0.94:
+        return 'the names differ by a few letters'
+    return ''
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--tabs', required=True)
+    ap.add_argument('--previous', help='the tabs of the round before: decisions taken back since then are errors')
+    ap.add_argument('--accept', nargs='*', default=[], help='spatial_scope_id of a changed decision someone has read')
     ap.add_argument('--uni', nargs='*', default=[])
     ap.add_argument('--out')
     a = ap.parse_args()
@@ -141,6 +186,22 @@ def main():
         for gid in B.jlist(r['selected_geometry_ids']):
             if gid not in geoms:
                 say('warning', '31', fid, 'geometry-missing', f'{gid} is not in 30_DEMO_GEOMETRY')
+    # One faculty, one entry: the build joins the rows of a campus that have one name, and the rows the research team
+    # points together (same_faculty_as:<faculty_site_id>). What it cannot see is one faculty under an old and a new name.
+    groups, problems = B.faculty_groups([r for r in tabs['31_DEMO_UNIT_SITES'] if r['campus_site_id'] in sites])
+    for fid, why in problems:
+        say('error', '31', fid, 'same-faculty-target', why)
+    of_site = collections.defaultdict(list)
+    for g in groups:
+        of_site[g[0]['campus_site_id']].append(g)
+    for sid in sorted(mine & set(of_site)):
+        hosts = collections.Counter(h for g in of_site[sid] for h in websites(g))
+        own = {h for h, n in hosts.items() if n == 2} - {urlsplit(sites[sid]['official_source_url']).netloc}
+        for x, y in itertools.combinations(of_site[sid], 2):
+            why = maybe_one_faculty(x, y, own)
+            if why:
+                say('warning', '31', y[0]['faculty_site_id'], 'one-faculty-two-names',
+                    f'{x[0]["faculty_name_th"]} ({x[0]["faculty_site_id"]}) and {y[0]["faculty_name_th"]}: {why}')
 
     # ---------- 38_CAMPUS_SPATIAL_STATUS: unit ↔ site ----------
     by_site = collections.defaultdict(list)
@@ -167,6 +228,14 @@ def main():
     for s, units in by_site.items():
         if len(units) > 1:
             say('error', '38', s, 'site-many-units', ', '.join(units))
+    if a.previous:
+        before = {r['spatial_scope_id']: decision(r) for r in B.read_tabs(a.previous)[0]['38_CAMPUS_SPATIAL_STATUS']}
+        for r in tabs['38_CAMPUS_SPATIAL_STATUS']:
+            sid = r['spatial_scope_id']
+            was, now = before.get(sid, ''), decision(r)
+            if was and now != was and (not scope or set(B.jlist(r['university_reference_ids_json'])) & scope):
+                say('warning' if sid in a.accept else 'error', '38', sid, 'decision-changed',
+                    f'{r["institution_name"]}: {was} → {now or "no decision"} (page: {r["source_url"]})')
 
     # ---------- 39_FACULTY_SPATIAL_STATUS ----------
     for r in tabs['39_FACULTY_SPATIAL_STATUS']:

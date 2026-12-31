@@ -6,8 +6,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {load, readJSON} from './helpers.js';
-import {hasPoint, LINKS, SITE_KIND, COORD_TH} from '../js/model.js';
+import {hasPoint, LINKS, SITE_KIND, COORD_TH, unitWords} from '../js/model.js';
+import {facultiesOf, unlocatedOf, buildSiteDetail} from '../js/profile-model.js';
+import {reportedWord, renderSite} from '../js/panel.js';
 import en from '../js/lang-en.js';
+
+const plain = s => s.replace(/\s+/g, '');
 
 test('a confirmed link names the public page that confirms it; other links name none', () => {
   const {data} = load();
@@ -51,5 +55,67 @@ test('the next round’s candidates: a unit with no site, the one free site of i
     assert.equal(s.unit, null, `${c.site} names no unit yet`);
     assert.equal(s.uni, u.uni);
     assert.equal(s.province, u.province);
+  }
+});
+
+test('a campus lists a faculty once: no name twice, spaces aside, and its figure is what the student file wrote, added up', () => {
+  const {data, campus} = load();
+  let joined = 0;
+  for (const [i, list] of campus.faculties) {
+    const site = data.sites[i], names = list.map(f => plain(f.name));
+    assert.equal(new Set(names).size, names.length, `${site.id}: a faculty is listed twice`);
+    for (const f of list) {
+      if (f.ufs) {
+        assert.ok(f.ufs.length > 1 && new Set(f.ufs).size === f.ufs.length && f.ufs[0] === f.uf, `${site.id} ${f.name}: ufs`);
+        assert.ok(f.ufs.every(k => site.unit.faculties[k]), `${site.id} ${f.name}: rows of the linked unit`);
+      }
+      if (!f.reported) continue;
+      joined += f.reported.length > 1;
+      assert.ok(f.reported.length, `${site.id} ${f.name}: an empty list says nothing`);
+      assert.equal(f.reported.reduce((n, r) => n + r.students, 0), f.students, `${site.id} ${f.name}: the rows add up`);
+      assert.ok(f.reported.every(r => r.name && r.unit && Number.isInteger(r.students)), `${site.id} ${f.name}: name, unit, students`);
+      if (f.reported.length === 1) assert.notEqual(plain(f.reported[0].name), plain(f.name), `${site.id} ${f.name}: one row of its own name needs no word`);
+    }
+  }
+  assert.ok(joined >= 9, `${joined} faculties whose students stand in several rows of the student file`);
+});
+
+test('no academic unit a placed faculty stands for is listed again as without a place', () => {
+  const {data, campus} = load();
+  for (const [i, site] of data.sites.entries()) {
+    if (!site.unit) continue;
+    const placed = facultiesOf(site, i, campus), left = unlocatedOf(site, placed);
+    const taken = new Set(placed.flatMap(f => f.ufs || [f.uf]).filter(k => k >= 0).map(k => site.unit.faculties[k]));
+    assert.ok(!left.some(f => taken.has(f)), `${site.id}: placed and unplaced`);
+  }
+});
+
+test('the panel says where such a figure comes from, and the English page says it too', () => {
+  assert.equal(reportedWord({name: 'คณะ ก'}), '');
+  assert.equal(reportedWord({name: 'คณะ ก', reported: [{name: 'คณะก', students: 5}]}), '', 'a space is no other name');
+  assert.equal(reportedWord({name: 'คณะ ก', reported: [{name: 'คณะ ข', students: 3370}]}), 'ชื่อในแฟ้ม อว. คณะ ข');
+  assert.equal(reportedWord({name: 'คณะ ก', reported: [{name: 'คณะ ก', students: 1737}, {name: 'คณะก', students: 27}]}), 'รวมจากแฟ้ม อว. 1,737 + 27 คน');
+  assert.equal(reportedWord({name: 'คณะ ก', reported: [{name: 'คณะ ข', students: 1709}, {name: 'คณะ ค', students: 1}]}), 'รวมจากแฟ้ม อว. คณะ ข 1,709 + คณะ ค 1 คน');
+  const tools = {name: x => `<${x}>`};
+  const english = text => { for (const [re, out] of en.patterns) { const m = re.exec(text); if (m) return typeof out === 'function' ? out(m, tools) : out; } return null; };
+  assert.equal(english('ชื่อในแฟ้ม อว. คณะ ข'), '<คณะ ข> in the MHESI file');
+  assert.equal(english('รวมจากแฟ้ม อว. 1,737 + 27 คน'), '1,737 + 27 students added up from the MHESI file');
+  assert.equal(english('รวมจากแฟ้ม อว. คณะ ข 1,709 + คณะ ค 1 คน'), '<คณะ ข> 1,709 + <คณะ ค> 1 students added up from the MHESI file');
+  const {data, index, campus} = load();
+  const [i, list] = [...campus.faculties].find(([, l]) => l.some(f => f.reported?.length > 1));
+  const f = list.find(x => x.reported?.length > 1), site = data.sites[i];
+  const html = renderSite(buildSiteDetail(site, {data, campus, siteIndex: i}), {meta: data.meta, unit: unitWords('students'), index, osmDate: '2026-11-10'});
+  assert.ok(html.includes(reportedWord(f)), `${site.id}: ${reportedWord(f)}`);
+});
+
+test('a unit that teaches at several campuses is linked to none of them; the build says which faculties it joined', () => {
+  const {data} = load();
+  const report = readJSON('data/build-report.json').checks;
+  const multi = new Set(report.unitsMultiCampus);
+  for (const s of data.sites) assert.ok(!s.unit || !multi.has(s.unit.id), `${s.id}: ${s.unit?.name} teaches at several campuses`);
+  const southeast = data.units.find(u => u.name === 'มหาวิทยาลัยเซาธ์อีสท์บางกอก');
+  assert.ok(multi.has(southeast.id) && southeast.site === null, 'Bang Na and Bang Phli: its contact page names two campuses');
+  for (const j of report.facultyRowsJoined) {
+    assert.ok(j.rows.length > 1 && ['name', 'research'].includes(j.by) && data.sites.some(s => s.id === j.site), `${j.site} ${j.name}`);
   }
 });
