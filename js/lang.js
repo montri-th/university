@@ -75,7 +75,7 @@ export function registerCampusNames(campus) {
   if (LANG !== 'en' || !campus) return;
   const thai = [];
   for (const g of campus.geometry || []) thai.push(g.name);
-  for (const list of campus.faculties?.values?.() || []) for (const f of list) thai.push(f.name, f.kind, f.coverage);
+  for (const list of campus.faculties?.values?.() || []) for (const f of list) thai.push(f.name, f.kind, f.coverage, ...(f.reported || []).map(r => r.name));
   // Fee lines are not here: their codes read in words (js/model.js#FEE_WORDS), which js/lang-en.js translates.
   for (const list of campus.offerings?.values?.() || []) for (const o of list) thai.push(o.faculty, o.name);
   for (const list of campus.quality?.values?.() || []) for (const q of list) thai.push(q.framework, q.programme, q.faculty, q.status, q.authority, q.scope);

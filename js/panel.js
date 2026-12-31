@@ -465,6 +465,18 @@ function unitTile(site) {
     <span class="unit-card-name">${esc(u.name)} · ${esc(provinceName(u.province))}</span></button>`;
 }
 
+/**
+ * Where a faculty's figure stands in the student file when that is not one row under the shown name (0.1.47): the name
+ * the file writes, or the rows added up. '' when the file's one row has the faculty's own name.
+ */
+export function reportedWord(f) {
+  const rows = f.reported || [], plain = s => String(s).replace(/\s+/g, '');
+  if (!rows.length) return '';
+  const renamed = rows.some(r => plain(r.name) !== plain(f.name));
+  if (rows.length === 1) return renamed ? `ชื่อในแฟ้ม อว. ${rows[0].name}` : '';
+  return `รวมจากแฟ้ม อว. ${rows.map(r => `${renamed ? `${r.name} ` : ''}${num(r.students)}`).join(' + ')} คน`;
+}
+
 /** Faculties of the site (31_DEMO_UNIT_SITES) with their academic unit's students (02, same file) and their geometry. */
 function facultySection(d) {
   if (d.faculties === null) return d.site.faculties ? `<section class="panel-section"><div class="section-heading">${heading('classroom', 'คณะในพื้นที่นี้')}</div><p class="hint">กำลังโหลดรายชื่อคณะ</p></section>` : '';
@@ -473,7 +485,7 @@ function facultySection(d) {
     const roles = new Set(f.geometry.map(g => g.role));
     return roles.has('building') || roles.has('shared') ? 'มีอาคารบนแผนที่' : roles.has('area') ? 'มีพื้นที่บนแผนที่' : roles.has('point') ? 'มีจุดบนแผนที่' : '';
   };
-  const rows = d.faculties.map(f => `<li><span class="faculty-row"><span class="row-text"><strong>${esc(f.name)}</strong><span class="row-meta">${esc([Number.isFinite(f.students) ? `${num(f.students)} คนตามหน่วยรายงาน` : '', geomWord(f)].filter(Boolean).join(' · '))}</span></span>${f.info ? link(f.info, 'เว็บคณะ', 'source-link row-link') : ''}</span></li>`).join('');
+  const rows = d.faculties.map(f => `<li><span class="faculty-row"><span class="row-text"><strong>${esc(f.name)}</strong><span class="row-meta">${esc([Number.isFinite(f.students) ? `${num(f.students)} คนตามหน่วยรายงาน` : '', reportedWord(f), geomWord(f)].filter(Boolean).join(' · '))}</span></span>${f.info ? link(f.info, 'เว็บคณะ', 'source-link row-link') : ''}</span></li>`).join('');
   return `<section class="panel-section"><div class="section-heading">${heading('classroom', 'คณะในพื้นที่นี้')}<span class="hint" title="นักศึกษาของคณะตามแฟ้ม อว. ของหน่วยรายงาน">${num(d.faculties.length)} คณะ</span></div>
     <ul class="outlet-list faculty-list">${rows}</ul></section>`;
 }

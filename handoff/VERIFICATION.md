@@ -1,5 +1,12 @@
 # CityMETER University — verification
 
+**Release 0.1.47 (2026-12-31, cache tag `20261231-r4`):** a campus lists a faculty once, the page says where an added-up or renamed figure stands in the student file, and Southeast Bangkok University's reporting unit teaches at two campuses again.
+
+- Export of 2026-12-31 after the fix round (SHA-256 `1300685892d9c59b…`): against the export of 0.1.45, 31 cells differ, each one asked for (3 in tab 38, 24 in tab 31 with one new row, 4 in tab 39), and one count the sheet works out itself.
+- `scripts/check-campus-rows.py --previous`: 0 errors with the one changed decision accepted. Run on the exports of the campus waves, the new comparison finds that same decision in wave 4 and no other.
+- Data against 0.1.46: one link fewer, 23 faculty entries fewer in 18 campuses, `reported` in 24 entries, `meta`; geometry, programmes, fees, quality, units, universities, tuition and admission are unchanged.
+- `npm test`: 335 pass. LDS parity: 154 ok, 0 failed. Panels of five changed campuses read at 393 × 852 in Thai and English: no text without its English, no sideways scroll, no page error (the map library does not load where this was run).
+
 **Release 0.1.46 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point. No data file changes. This demo's own tests pass.
 
 ## Release 0.1.34 — 25 ธ.ค. 2569

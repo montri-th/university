@@ -9,7 +9,7 @@ Since 0.1.42 (2026-12-30; owner, VERBATIM: “ช่วยเติมข้อ�
 3. A point from the university's page or OpenStreetMap — never Google Maps — or none, said as none. An extent only from an OpenStreetMap area matched by name, operator and address, approximate and never legal.
 4. The area the university publishes, as written, after the `|` of `official_area_label`.
 5. Every reporting unit names one site with the page that confirms it (`38` `identity_link_method` `research_confirmed…`, `source_url`), or is recorded as a unit of several campuses and not linked (`research_multi_campus_unit_not_linked`; its faculties carry the places).
-6. Every academic unit of `39_FACULTY_SPATIAL_STATUS` has a place in `31_DEMO_UNIT_SITES` from its own contact page, unless it is not a place.
+6. Every academic unit of `39_FACULTY_SPATIAL_STATUS` has a place in `31_DEMO_UNIT_SITES` from its own contact page, unless it is not a place. A faculty the student file still writes under an old name keeps that row, and its `unit_link_status` points to the row with the current official name: `same_faculty_as:<faculty_site_id>`, with the page that says it was renamed or merged as `membership_source_url`. Rows of one site with one name need no pointer: the build joins them (`DATA_METHOD.md` §6).
 7. `yolk_level` R4 for a row with a point and evidence, R3 for an identity without a point yet.
 
 ## What the build does with it
@@ -28,8 +28,11 @@ python3 -I scripts/osm-campus-candidates.py --pbf thailand-YYMMDD.osm.pbf --patt
 #   patterns.json: {"<university key>": ["<regex of its names>", …]}
 
 # The gate before a build: the round's rows against the rules (errors stop the round, warnings go back with the row id)
-python3 -I scripts/check-campus-rows.py --tabs <tabs-dir> --uni UNIREF-… UNIREF-… --out findings.json
+# --previous: a unit whose decision changed since the round before stops it, until someone has read why (--accept <spatial_scope_id>)
+python3 -I scripts/check-campus-rows.py --tabs <tabs-dir> --previous <tabs-dir of the round before> --uni UNIREF-… UNIREF-… --out findings.json
 ```
+
+Read every `one-faculty-two-names` warning against the university's pages, and open a sample of the evidence pages in every round, not only in the first.
 
 Then the rebuild of `DATA_METHOD.md` §13, the tests, and a comparison with the previous release: the links, sites and faculties of universities outside the round must not change unless the sheet's history explains it.
 
@@ -40,3 +43,4 @@ Then the rebuild of `DATA_METHOD.md` §13, the tests, and a comparison with the 
 3. The universities with the most students in units without a site, twenty at a time (wave 2, 0.1.44: 14 universities, the others of the first twenty are networks).
 4. The multi-campus networks (Mahachulalongkornrajavidyalaya, Mahamakut, Ramkhamhaeng, Sukhothai Thammathirat, the National Sports University, the Rajamangala and Rajabhat networks; wave 3, 0.1.44: 28 universities).
 5. Everything else: extents, published areas and faculty places for every university (wave 4, 0.1.45: 128 universities and institutions; then a points round for the sites without a point, from the OpenStreetMap extract by the sites' own names).
+6. A fix round (0.1.47): one faculty under two names (6 pointers), and a decision of wave 1 that wave 4 had taken back (Southeast Bangkok University teaches at two campuses). Both checks were added to the gate then.

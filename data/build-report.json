@@ -258,6 +258,7 @@
    "INSTCTX-121e9b9c-2b85-4fea-ab86-54073a597cd8",
    "INSTCTX-15865d46-2c8f-4ed6-82b6-fb4ab4dd7ff2",
    "INSTCTX-2ffb9ec3-4a77-4102-bd5c-77d5b34e0188",
+   "INSTCTX-48e98eb2-140b-4370-b4f2-bcf0ea62db5c",
    "INSTCTX-4ea697af-d78c-407d-a5a9-ebdd399358ac",
    "INSTCTX-516e58a6-0a11-4e3b-91b9-8e68ba373a54",
    "INSTCTX-87a74aad-07e7-485a-8b23-ddd634989ad8",
@@ -345,7 +346,295 @@
     "lookup": "inside"
    }
   ],
-  "siteFacultiesOutsideLinkedUnit": 332,
+  "facultyRowsJoined": [
+   {
+    "site": "PILOT-KKU-MAIN",
+    "name": "คณะบริหารธุรกิจและการบัญชี",
+    "rows": [
+     "FACSITE-W2REG-1bc3ca7cb29e1a72",
+     "UNIT-SITE-f4ba4956-7522-44bc-9623-2351bcb7dffd-KKU-MAIN"
+    ],
+    "by": "research",
+    "students": [
+     3370
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000097",
+    "name": "วิทยาลัยพลังงานทดแทนและสมาร์ตกริดเทคโนโลยี",
+    "rows": [
+     "W4-FACULTY-SITE-849c2445-736d-5a6c-96c8-9c85489ba717",
+     "UNIT-SITE-8f196deb-2f1a-4a09-86b1-0fadb2a15f50-NU-R000097"
+    ],
+    "by": "research",
+    "students": [
+     40
+    ]
+   },
+   {
+    "site": "WAVE4-MSU-OLD-CITY",
+    "name": "คณะศึกษาศาสตร์",
+    "rows": [
+     "UNIT-SITE-3c66d0fb-e9b9-4984-8c0e-699962f529c9-MSU-CITY",
+     "W4-FACULTY-SITE-36326515-fac7-5ab0-999e-e56678987005"
+    ],
+    "by": "name",
+    "students": [
+     3380
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000098",
+    "name": "คณะศิลปกรรมศาสตร์และวัฒนธรรมศาสตร์",
+    "rows": [
+     "W4-FACULTY-SITE-131b62dc-ce19-5924-8bd6-b675118702ba",
+     "UNIT-SITE-8f5f4842-e22e-42fc-8906-3df473a10fe9-MSU-R000098",
+     "UNIT-SITE-d6bc9045-667a-4a27-be32-9e2234d4a43e-MSU-R000098"
+    ],
+    "by": "research",
+    "students": [
+     1709,
+     1
+    ]
+   },
+   {
+    "site": "WAVE4-MSU-OLD-CITY",
+    "name": "คณะแพทยศาสตร์",
+    "rows": [
+     "UNIT-SITE-36feb544-9a36-463d-8e55-e2d57b148f8a-MSU-CITY",
+     "W4-FACULTY-SITE-1810557a-9c65-5613-90f1-c30f34d22506"
+    ],
+    "by": "name",
+    "students": [
+     784
+    ]
+   },
+   {
+    "site": "WAVE4-MSU-OLD-CITY",
+    "name": "คณะการท่องเที่ยวและการโรงแรม",
+    "rows": [
+     "UNIT-SITE-988ca5f3-ff08-4fff-b9f8-10b3c447ce93-MSU-CITY",
+     "W4-FACULTY-SITE-6abb6994-50b6-5465-b6db-b4e4ba37f192"
+    ],
+    "by": "name",
+    "students": [
+     2720
+    ]
+   },
+   {
+    "site": "WAVE4-MSU-OLD-CITY",
+    "name": "คณะสัตวแพทยศาสตร์",
+    "rows": [
+     "UNIT-SITE-48026076-b469-47dc-bd51-23c96efe6e59-MSU-CITY",
+     "W4-FACULTY-SITE-c21b1b7b-df3e-541d-8cb8-0edd3ffa1e94"
+    ],
+    "by": "name",
+    "students": [
+     498
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000015",
+    "name": "คณะพยาบาลศาสตร์",
+    "rows": [
+     "UNIT-SITE-5257623b-82a6-40dc-8029-4832df18ae82-MU-SAL",
+     "FACSITE-W4BKK-a55d5dd80245d94b"
+    ],
+    "by": "name",
+    "students": [
+     1481
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000015",
+    "name": "คณะกายภาพบำบัด",
+    "rows": [
+     "UNIT-SITE-f7898e4a-d34e-4a6c-9aad-d374f871b870-MU-SAL",
+     "FACSITE-W4BKK-225e5899030e0dce"
+    ],
+    "by": "name",
+    "students": [
+     529
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000016",
+    "name": "มหาวิทยาลัยมหิดล กาญจนบุรี",
+    "rows": [
+     "UNIT-SITE-3831edd3-355b-465e-ac9f-29c95bdef94a-MU-KAN",
+     "UNIT-SITE-1ca04bdc-b408-4c42-8259-3c26768aad03-MU-KAN"
+    ],
+    "by": "name",
+    "students": [
+     989
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000017",
+    "name": "โครงการจัดตั้งวิทยาเขตนครสวรรค์",
+    "rows": [
+     "UNIT-SITE-37cf5e14-01d5-4497-b029-7695ca400922-MU-NKS",
+     "UNIT-SITE-09d84683-3b7e-4faa-abf2-c19019eae620-MU-NSN"
+    ],
+    "by": "name",
+    "students": [
+     453
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000018",
+    "name": "โครงการจัดตั้งวิทยาเขตอำนาจเจริญ",
+    "rows": [
+     "UNIT-SITE-ad9b5bf7-6995-4517-ada6-9f70373d97d0-MU-AMC",
+     "UNIT-SITE-66f9aea9-7de1-425b-9220-edae8348b490-MU-AMN"
+    ],
+    "by": "name",
+    "students": [
+     520,
+     27
+    ]
+   },
+   {
+    "site": "NATIONAL-OFFICIAL-RMUTL-CHIANGMAI-JEDLIN",
+    "name": "คณะบริหารธุรกิจและศิลปศาสตร์",
+    "rows": [
+     "FACSITE-OP-58f5ff9d",
+     "UNIT-SITE-3b41947c-45d8-4b21-a5f3-0a01029e1c5e-RMUTL-JEDLIN"
+    ],
+    "by": "name",
+    "students": [
+     2676,
+     9
+    ]
+   },
+   {
+    "site": "NATIONAL-OFFICIAL-RMUTL-CHIANGMAI-JEDLIN",
+    "name": "คณะวิศวกรรมศาสตร์",
+    "rows": [
+     "FACSITE-OP-615bfe75",
+     "UNIT-SITE-14214d95-afdd-430e-af4d-df4fde2879e5-RMUTL-JEDLIN"
+    ],
+    "by": "name",
+    "students": [
+     3633,
+     1
+    ]
+   },
+   {
+    "site": "NATIONAL-OFFICIAL-RMUTL-CHIANGMAI-JEDYOD",
+    "name": "คณะศิลปกรรมและสถาปัตยกรรมศาสตร์",
+    "rows": [
+     "FACSITE-OP-e6e9cfa3",
+     "UNIT-SITE-f649a4c4-af5c-4db2-a38a-899764334783-RMUTL-JEDYOD"
+    ],
+    "by": "name",
+    "students": [
+     1438,
+     1
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000044",
+    "name": "คณะจิตรกรรม ประติมากรรม และภาพพิมพ์",
+    "rows": [
+     "UNIT-SITE-1eac5132-1f15-4be1-a7c5-ea33072ebf6c-SU-R000044",
+     "FACSITE-OP-a73807ce"
+    ],
+    "by": "name",
+    "students": [
+     737,
+     27
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000045",
+    "name": "คณะจิตรกรรม ประติมากรรม และภาพพิมพ์",
+    "rows": [
+     "UNIT-SITE-1eac5132-1f15-4be1-a7c5-ea33072ebf6c-SU-R000045",
+     "FACSITE-OP-dfe40dd3"
+    ],
+    "by": "name",
+    "students": [
+     737,
+     27
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000068",
+    "name": "คณะรัฐประศาสนศาสตร์",
+    "rows": [
+     "UNIT-SITE-ef73b80a-047b-4243-9694-6956079661e3-NIDA-R000068",
+     "FACSITE-OP-c6d8f4a7"
+    ],
+    "by": "name",
+    "students": [
+     53
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000071",
+    "name": "คณะรัฐประศาสนศาสตร์",
+    "rows": [
+     "UNIT-SITE-81f7894d-73f6-434b-adf6-3dd97fabb91b-NIDA-R000071",
+     "FACSITE-OP-b9d6a199"
+    ],
+    "by": "name",
+    "students": [
+     70
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000074",
+    "name": "คณะรัฐประศาสนศาสตร์",
+    "rows": [
+     "UNIT-SITE-f925a936-66bc-408a-ab40-48ae6d866683-NIDA-R000074",
+     "FACSITE-OP-bcd6a652"
+    ],
+    "by": "name",
+    "students": [
+     80
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000076",
+    "name": "คณะรัฐประศาสนศาสตร์",
+    "rows": [
+     "UNIT-SITE-98d5fdb9-54da-436a-ab33-516aaeb25df6-NIDA-R000076",
+     "FACSITE-OP-bad6a32c"
+    ],
+    "by": "name",
+    "students": [
+     142
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000089",
+    "name": "คณะเทคโนโลยีนวัตกรรมบูรณาการ",
+    "rows": [
+     "UNIT-SITE-895a46d6-9ee3-497b-b01d-c33556ac230a-KMITL-R000089",
+     "UNIT-SITE-b2eddfc8-1092-488d-bf56-d0e207f93ff1-KMITL-R000089"
+    ],
+    "by": "research",
+    "students": [
+     251,
+     230
+    ]
+   },
+   {
+    "site": "NATIONAL-MHESI2566-R000452",
+    "name": "สำนักวิชาวิทยาศาสตร์และเทคโนโลยีสารสนเทศ",
+    "rows": [
+     "UNIT-SITE-010f03de-2838-45a9-a34a-6b7952d15ccc-VISTEC-R000452",
+     "UNIT-SITE-763d3d15-2e17-4666-be74-152d5529d13b-VISTEC-R000452"
+    ],
+    "by": "research",
+    "students": [
+     61,
+     1
+    ]
+   }
+  ],
+  "siteFacultiesOutsideLinkedUnit": 317,
   "universitiesNotShown": 24,
   "trend": {
    "academicUnits": 1526,
@@ -398,12 +687,12 @@
   "sites": 574,
   "sitesWithPoint": 448,
   "sitesWithExtent": 251,
-  "sitesLinked": 287,
-  "linkedStudents": 1689975,
+  "sitesLinked": 286,
+  "linkedStudents": 1688066,
   "linkKinds": {
    "pilot": 11,
    "name": 97,
-   "confirmed": 154,
+   "confirmed": 153,
    "name-ws": 24,
    "qualified": 1
   },
@@ -415,7 +704,7 @@
    "shared": 13,
    "point": 75
   },
-  "facultyMemberships": 1768,
+  "facultyMemberships": 1745,
   "offerings": 503,
   "feeRows": 627,
   "rosterPoints": 83,
@@ -450,7 +739,7 @@
   "31_DEMO_UNIT_SITES FACSITE-W2REG-1d69bf5e166e24f6: no campus site in the source; not shown"
  ],
  "builtFrom": {
-  "export": "4ccf37e72b8222782048e54818f37618f991b1a64389dc754ba82809290db398",
+  "export": "1300685892d9c59b0801cf766c3d12b9b32a8a30c273b9817953ef05cd308c54",
   "tabs": {
    "00_README": "5e79944d3e22a1a6",
    "01_UNIVERSITIES": "cd295bee69b9e0b4",
@@ -464,14 +753,14 @@
    "28_DEMO_READINESS": "db021d1fc539c9a9",
    "29_DEMO_SITES": "e40210b8379bc068",
    "30_DEMO_GEOMETRY": "f01a269fe3a61560",
-   "31_DEMO_UNIT_SITES": "d41409ee2ca2b227",
+   "31_DEMO_UNIT_SITES": "202d06f63cd4d2fa",
    "32_DEMO_OFFERINGS": "7e2dab28167734c6",
    "33_DEMO_FEE_LINKS": "1d373266d1f933fd",
    "34_DEMO_ENROLMENT": "09d8e6d64962faca",
    "36_DEMO_FEE_CALCS": "1dccd3d57069225c",
    "37_NATIONAL_SPATIAL_STATUS": "60c9ee1535b94f52",
-   "38_CAMPUS_SPATIAL_STATUS": "e5be3d75e3a1cf9c",
-   "39_FACULTY_SPATIAL_STATUS": "9e588572f361a92a",
+   "38_CAMPUS_SPATIAL_STATUS": "1d687e708dab6543",
+   "39_FACULTY_SPATIAL_STATUS": "1b1d3ae75fd03fe5",
    "40_UNIVERSITY_COVERAGE": "2a97ad3de1b8594b",
    "19_UNIT_PERIOD_STATS": "aa899b10547008a9",
    "46_UNIT_CONTINUITY": "e0008108d889d6eb",

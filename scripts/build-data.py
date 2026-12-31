@@ -453,6 +453,47 @@ def iso(d):
     return f'{int(m[3]):04d}-{int(m[1]):02d}-{int(m[2]):02d}' if m else ''
 
 
+SAME_FACULTY = 'same_faculty_as:'  # 31.unit_link_status: this row is another record of the faculty in the row it names
+
+
+def squeeze(text):
+    """A name without its spaces: the student file writes one faculty with and without a space before “และภาพพิมพ์”."""
+    return re.sub(r'\s+', '', text or '')
+
+
+def same_faculty_target(row):
+    """The faculty_site_id this 31_DEMO_UNIT_SITES row points to, or ''."""
+    s = row['unit_link_status'].strip()
+    return s[len(SAME_FACULTY):].strip() if s.startswith(SAME_FACULTY) else ''
+
+
+def faculty_groups(rows):
+    """31_DEMO_UNIT_SITES rows of known sites → (one list of rows per faculty and site, problems), in the sheet's order.
+
+    The tab holds one row per academic unit (02) and site. The student file reports some faculties under two names or in
+    two reporting units, and some faculties keep an older row without an academic unit, so one faculty can have two rows
+    at one site. Rows of a site are one faculty when their names agree, spaces aside, or when the research team read on
+    the university's own page that they are one (renamed or merged) and points the row to the one with the faculty's
+    current name: unit_link_status `same_faculty_as:<faculty_site_id>`.
+    """
+    by_id = {r['faculty_site_id']: r for r in rows}
+    groups, problems = {}, []
+    for r in rows:
+        head, to = r, same_faculty_target(r)
+        if to:
+            head = by_id.get(to)
+            fault = 'is not a row of 31_DEMO_UNIT_SITES' if head is None else \
+                'is the row itself' if head is r else \
+                'stands at another site' if head['campus_site_id'] != r['campus_site_id'] else \
+                'belongs to another university' if head['university_reference_id'] != r['university_reference_id'] else \
+                'points on to a third row' if same_faculty_target(head) else ''
+            if fault:
+                problems.append((r['faculty_site_id'], f'{SAME_FACULTY}{to} {fault}'))
+                head = r
+        groups.setdefault((r['campus_site_id'], squeeze(head['faculty_name_th'])), []).append(r)
+    return list(groups.values()), problems
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--tabs', required=True)
@@ -933,25 +974,55 @@ def main():
     for s in sites:
         s['extentGeom'] = geom_idx.get(s['extent'], -1)
         s['extentM2'] = geometry[s['extentGeom']]['m2'] if s['extentGeom'] >= 0 else None
+    # One entry per faculty and site (0.1.47): rows of one faculty are joined (faculty_groups) — their students added up,
+    # their areas and buildings together — and `reported` keeps what the student file wrote, row by row.
     site_faculties = collections.defaultdict(list)
+    faculty_rows = []
     for r in tabs['31_DEMO_UNIT_SITES']:
         if not r['campus_site_id']:
             report['notes'].append(f'31_DEMO_UNIT_SITES {r["faculty_site_id"]}: no campus site in the source; not shown')
-            continue
-        si = site_idx.get(r['campus_site_id'])
-        if si is None:
+        elif r['campus_site_id'] not in site_idx:
             sys.exit(f'31_DEMO_UNIT_SITES: unknown site {r["campus_site_id"]}')
-        gids = [geom_idx[g] for g in jlist(r['selected_geometry_ids']) if g in geom_idx]
-        ctx = r['academic_unit_context_id']
-        # `uf`: the faculty's index in the site's linked unit's faculty list (02), so the page can name the unit's
-        # other academic units without a location; -1 when it is not one of them.
-        place = faculty_place.get(ctx)
+        else:
+            faculty_rows.append(r)
+    groups, problems = faculty_groups(faculty_rows)
+    if problems:
+        sys.exit('31_DEMO_UNIT_SITES: ' + '; '.join(f'{fid}: {why}' for fid, why in problems))
+    joined = []
+    for rows in groups:
+        si = site_idx[rows[0]['campus_site_id']]
         su = sites[si]['unit']
-        uf = place[1] if place and su >= 0 and units[su]['key'] == place[0] else -1
-        site_faculties[si].append({'name': clean(r['faculty_name_th']), 'kind': clean(r['unit_kind']),
-                                   'students': unit_ctx_students.get(ctx), 'uf': uf,
-                                   'info': public_url(r['faculty_information_url']), 'source': public_url(r['membership_source_url']),
-                                   'geoms': gids, 'coverage': clean(r['geometry_coverage']), 'checked': iso(r['checked_on'])})
+        # first the row that speaks for the faculty: under its own name, with an academic unit, the larger figure
+        rows = sorted(rows, key=lambda r: (bool(same_faculty_target(r)), not r['academic_unit_context_id'],
+                                           -(unit_ctx_students.get(r['academic_unit_context_id']) or 0)))
+        first = rows[0]
+        name = clean(first['faculty_name_th'])
+        ctxs = list(dict.fromkeys(r['academic_unit_context_id'] for r in rows if r['academic_unit_context_id']))
+        reported = []  # what 02 reports for the faculty in 2568/2: name as written, students, reporting unit
+        for c in ctxs:
+            if c in unit_ctx_students:
+                ukey, k = faculty_place.get(c, ('', -1))
+                reported.append({'name': units[unit_idx[ukey]]['faculties'][k][0] if ukey else name, 'students': unit_ctx_students[c],
+                                 'unit': units[unit_idx[ukey]]['name'] if ukey else ''})
+        # `uf`: the faculty's index in the site's linked unit's faculty list (02), so the page can name the unit's
+        # other academic units without a location; -1 when it is not one of them; `ufs` when it is several of them.
+        ufs = [faculty_place[c][1] for c in ctxs if c in faculty_place and su >= 0 and units[su]['key'] == faculty_place[c][0]]
+        gids = list(dict.fromkeys(geom_idx[g] for r in rows for g in jlist(r['selected_geometry_ids']) if g in geom_idx))
+        with_geom = next((r for r in rows if any(g in geom_idx for g in jlist(r['selected_geometry_ids']))), first)
+        entry = {'name': name, 'kind': clean(first['unit_kind']),
+                 'students': sum(x['students'] for x in reported) if reported else None, 'uf': ufs[0] if ufs else -1,
+                 'info': next(filter(None, (public_url(r['faculty_information_url']) for r in rows)), ''),
+                 'source': next(filter(None, (public_url(r['membership_source_url']) for r in rows)), ''),
+                 'geoms': gids, 'coverage': clean(with_geom['geometry_coverage']), 'checked': max(iso(r['checked_on']) for r in rows)}
+        if len(ufs) > 1:
+            entry['ufs'] = ufs
+        if len(reported) > 1 or any(squeeze(x['name']) != squeeze(name) for x in reported):
+            entry['reported'] = reported
+        if len(rows) > 1:
+            joined.append({'site': first['campus_site_id'], 'name': name, 'rows': [r['faculty_site_id'] for r in rows],
+                           'by': 'research' if any(same_faculty_target(r) for r in rows) else 'name', 'students': [x['students'] for x in reported]})
+        site_faculties[si].append(entry)
+    checks['facultyRowsJoined'] = joined
     for si, lst in site_faculties.items():
         lst.sort(key=lambda f: (-(f['students'] or 0), f['name']))
         sites[si]['faculties'] = len(lst)
