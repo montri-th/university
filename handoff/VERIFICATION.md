@@ -1,5 +1,7 @@
 # CityMETER University — verification
 
+**Release 0.1.48 (2026-12-31, cache tag `20261231-r5`):** citymeter-shell 0.12.0: how much the page is used is counted in totals, without knowing who; a line under the answer says what is counted and turns it off. No data file changes. This demo's own tests pass.
+
 **Release 0.1.47 (2026-12-31, cache tag `20261231-r4`):** a campus lists a faculty once, the page says where an added-up or renamed figure stands in the student file, and Southeast Bangkok University's reporting unit teaches at two campuses again.
 
 - Export of 2026-12-31 after the fix round (SHA-256 `1300685892d9c59b…`): against the export of 0.1.45, 31 cells differ, each one asked for (3 in tab 38, 24 in tab 31 with one new row, 4 in tab 39), and one count the sheet works out itself.
@@ -17,7 +19,7 @@
 
 ## Release 0.1.4 — 12 พ.ย. 2569
 
-From the owner's phone (12:26, citymeter.pages.dev): “1) info panel บังแผนที่อีกแล้ว 2) คลิกมหาลัยแล้วไม่แสดง 3d ทันที 3) 3d highlight ไม่ครบ”.
+From the owner's phone (12:26, citymeter.pages.dev): panel obscures map, university selection delays 3D and some buildings remain unhighlighted.
 
 - Cause of 3, measured on the live 0.1.3 in a 393 × 760 frame with the phone budget (pitch 62, zoom 16.4): the top of the map above the sheet lay 1,156 m from the map's centre, the middle of that strip 504 m — beyond the 900 m ring round the centre, so the far campus buildings stayed in the basemap's tier and could not be lit.
 - Fixes: sheet heights (34 % / 42 %), a campus opens pitched at the phone's building zoom, the lean ring follows the middle of the visible map. 168 tests pass.
@@ -25,7 +27,7 @@ From the owner's phone (12:26, citymeter.pages.dev): “1) info panel บัง�
 
 ## Release 0.1.3 — 12 พ.ย. 2569
 
-From the owner's walk of 0.1.2 (11:12, KMITL Ladkrabang and Chula): “กรอบมหาลัยโอเคนะ แต่ทำไมไม่แสดงอาคารทั้งหมดในกรอบเวลา highlight”, “และถ้ามีตำแหน่งคณะในแผนที่แล้วน่าจะโชว์ป้ายด้วย”, “apply ทุกมหาลัยได้มั้ย”.
+From the owner's walk of 0.1.2 (11:12, KMITL Ladkrabang and Chula): campus boundaries are acceptable but some buildings inside remain unhighlighted, label faculties when their map positions are known, can this apply to every university.
 
 - Buildings in the extent (`js/campus-buildings.js`, `DATA_METHOD.md` §10b): every campus with an extent (164 of 190 sites); `tests/campus-buildings.test.js` (inside, hole, outside, a building straddling the edge by its interior point, a tile-cut building lit whole). `js/massing.js` membership by `match` (`tests/massing.test.js` updated).
 - Faculty labels (`js/faculty-labels.js`): every campus with a located faculty (24 sites, 178 faculties, 168 labels); `tests/faculty-labels.test.js` (place order, shared places, ranking, every placed faculty of every site on a label, Chula 20).
@@ -42,7 +44,7 @@ From the owner's walk of 0.1.2 (11:12, KMITL Ladkrabang and Chula): “กรอ
 
 ## Release 0.1.2 — 12 พ.ย. 2569
 
-From the owner's walk of 0.1.1 (07:31): “ทำไมจุฬามีคณะเดียว”, “อาคาร 3 มิติ นอกเขตมหาวิทยาลัยไม่แสดงเลย มันไม่เหมือนกับ demo ของ hotel เลย”, “ในต่างจังหวัดที่อาคาร 3d ของ OSM มีน้อยหรือไม่มี ไม่ได้เอา CityMETER มาเสริมให้”, and the same standard as citymeter.pages.dev; the Chula pilot approved at 07:56.
+From the owner's walk of 0.1.1 (07:31): why only one Chulalongkorn faculty appears, unlike Hotel, University shows no 3D buildings beyond campus boundaries, provincial areas lacking OSM 3D coverage are missing supplementary CityMETER buildings, and the same standard as citymeter.pages.dev; the Chula pilot approved at 07:56.
 
 - Data: rebuilt from the export taken after the Chula pilot (`DATA_METHOD.md` §6a; SHA-256 `2ab7cda4…f017`). The new export differs from the old only in 10_SOURCES, 30, 31 and 39, and there only in the 76 status cells and the 39 appended rows written (checked cell by cell). Chulalongkorn (Pathumwan): 20 located faculties (1 before); geometry 407, memberships 229; logos byte-identical.
 - Building units round the campuses (`DATA_METHOD.md` §10a): 44 อปท. added (43 CityMETER Building V4, 1 OSM), every unit file valid (`validUnitFile`), earlier slots unchanged; `meta.checks.sitesOutsideBuildingUnits` empty.

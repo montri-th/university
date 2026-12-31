@@ -1,5 +1,5 @@
 /**
- * Campus rounds (0.1.42, owner 2026-12-30: “ช่วยเติมข้อมูล campus ต่างๆของ จุฬา ธรรมศาสตร์ มหิดล ให้ครบ และมีคุณภาพพอในการขึ้น demo web และ Yolk”):
+ * Campus rounds (0.1.42, owner 2026-12-30: complete Chulalongkorn, Thammasat and Mahidol campus data for demo and downstream use):
  * a link the research team confirmed carries its page; a link by name alone never crosses provinces; what a site is
  * reads in the reader's words, in Thai and English; the build lists the next round's candidates.
  */

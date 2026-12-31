@@ -1,6 +1,6 @@
 /**
  * Faculty names on the map: the located faculties of the open campus at their places (owner 2026-11-12 11:12,
- * VERBATIM: “และถ้ามีตำแหน่งคณะในแผนที่แล้วน่าจะโชว์ป้ายด้วย”, for every campus: “apply ทุกมหาลัยได้มั้ย”).
+ *: label faculties when their map positions are known, for every campus: can this apply to every university).
  *
  * A faculty's place is the first of its geometries (31_DEMO_UNIT_SITES → 30_DEMO_GEOMETRY, js/campus.js) in this order:
  * a reference point, the interior point of a building footprint or shared building, the interior point of a mapped area

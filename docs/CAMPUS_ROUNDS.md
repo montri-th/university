@@ -1,6 +1,6 @@
 # Campus rounds — how the campus data gets complete
 
-Since 0.1.42 (2026-12-30; owner, VERBATIM: “ช่วยเติมข้อมูล campus ต่างๆของ จุฬา ธรรมศาสตร์ มหิดล ให้ครบ และมีคุณภาพพอในการขึ้น demo web และ Yolk”). The research master is the only place campus data changes; the page and Yolk both read it. A round takes a group of universities to the bar below, the research team writing the rows, this repository checking and building them.
+Since 0.1.42 (2026-12-30; owner: complete Chulalongkorn, Thammasat and Mahidol campus data for demo and downstream use). The research master is the only place campus data changes; the page and Yolk both read it. A round takes a group of universities to the bar below, the research team writing the rows, this repository checking and building them.
 
 ## The bar for one university
 

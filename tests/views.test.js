@@ -96,7 +96,7 @@ test('a campus: the students are its unit’s, named; faculties with their unit 
   assert.ok(!/ 0 คน/.test(p));
 });
 
-test('a campus names its unit’s other faculties without a location, never placed and never twice (owner 2026-11-12: “ทำไมจุฬามีคณะเดียว”)', () => {
+test('a campus names its unit’s other faculties without a location, never placed and never twice (owner 2026-11-12: why only one Chulalongkorn faculty appears)', () => {
   const {data, index, campus} = load();
   const ctx = {meta: data.meta, unit: unitWords('students'), index, osmDate: '2026-11-10'};
   const chula = data.sites.find(s => s.name.startsWith('จุฬาลงกรณ์มหาวิทยาลัย') && s.unit);
