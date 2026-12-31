@@ -1,6 +1,6 @@
 /**
- * The drawn buildings that stand in the open campus's extent — lit with the campus (owner 2026-11-12 11:12, VERBATIM:
- * “กรอบมหาลัยโอเคนะ แต่ทำไมไม่แสดงอาคารทั้งหมดในกรอบเวลา highlight”, and for every campus: “apply ทุกมหาลัยได้มั้ย”).
+ * The drawn buildings that stand in the open campus's extent — lit with the campus (owner 2026-11-12 11:12:
+ * every building inside the extent lights up with the campus, on every campus).
  *
  * A building stands in the extent when the interior point of one of its drawn pieces (js/shell/building-join.js#interiorOf)
  * lies inside the extent — inside an outer ring and outside its holes; every piece of that building is then lit (a

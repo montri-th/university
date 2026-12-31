@@ -7,7 +7,7 @@
  * are never added up. Never the year's admissions (rounds 1, 2 and 4 are not in the tab), never the students who will
  * enrol, never a capacity, a demand or a share of the students in the file, and never divided by them.
  *
- * Where it is shown (owner 2026-12-03: “ในแผงมหาวิทยาลัยและจังหวัด”): a university's panel, by the faculty the table
+ * Where it is shown (owner 2026-12-03: show seat counts in university and province panels): a university's panel, by the faculty the table
  * names and by the province of its reporting units; a province's panel, the seats placed in it. The table names a
  * campus, not a reporting unit: the research team gives every row the reporting unit that reports that campus
  * (`institution_context_id`, owner 2026-12-04), and a pool is placed in the province of its rows' units when they lie in

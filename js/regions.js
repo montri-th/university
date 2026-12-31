@@ -1,8 +1,7 @@
 /**
  * Where the map draws buildings in detail (the focus tier of js/massing.js) — pure lon/lat helpers for js/app.js.
  *
- * A campus is drawn with its surroundings (owner 2026-11-12 07:31, VERBATIM: “อาคาร 3 มิติ นอกเขตมหาวิทยาลัยไม่แสดงเลย
- * มันไม่เหมือนกับ demo ของ hotel เลย” and “ในต่างจังหวัดที่อาคาร 3d ของ OSM มีน้อยหรือไม่มี ไม่ได้เอา CityMETER มาเสริมให้”):
+ * A campus is drawn with its surroundings (owner 2026-11-12 07:31: investigate why 3D buildings outside university grounds are missing compared with the Hotel demo and provincial areas lacking OSM 3D coverage are missing supplementary CityMETER buildings):
  * its extent and a square reaching SITE_CONTEXT_PAD_M past it, at least SITE_CONTEXT_MIN_M from its centre — from
  * CityMETER Building V4 wherever a CityMETER unit holds the ground (data/building-units/, extended round the campuses
  * by scripts/build-campus-units.py with the same two figures). Wherever the reader moves the camera away from the

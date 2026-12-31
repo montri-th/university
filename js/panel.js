@@ -5,8 +5,7 @@
  * Actions: select-site · select-uni · select-unit · select-station · select-building · select-province · filter-type ·
  * set-metric · back · explore-top · clear-focus · open-charts · open-table · clear-filter · leave-province.
  *
- * Copy (the Hotel rule of 2026-11-01, “เรื่องภาษา ขอที่ กระชับอ่านเข้าใจง่าย ใช้ symbol, logo, icon, charts มาช่วยทำให้
- * text กระชับ … ตรงกับ context ของ ICP ตาม product statement ไม่มี caveats เลย และเป็นธรรมชาติ”): short Thai in the words
+ * Copy (the Hotel rule of 2026-11-01, short words that read easily, with symbols, logos, icons and charts in place of long text, no caveats and natural Thai): short Thai in the words
  * of people choosing land near a campus — นักศึกษา / มหาวิทยาลัย / วิทยาเขต / คณะ / หน่วยรายงาน / จังหวัด / สถานี /
  * ค่าธรรมเนียม; pictograms, logos and small bar charts carry what a sentence used to; no caveat on screen. Exactness comes
  * from the names themselves — “นักศึกษาตามหน่วยรายงาน …”, “ค่าธรรมเนียม … ต่อภาค … ปีการศึกษา …” as the university
