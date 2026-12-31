@@ -1,5 +1,7 @@
 # CityMETER University — verification
 
+**Release 0.1.46 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point. No data file changes. This demo's own tests pass.
+
 ## Release 0.1.34 — 25 ธ.ค. 2569
 
 - 89 marks added (15 → 104 of 173 universities) by `scripts/logos.py`; every file equals its `LOGO_LIBRARY` row; `--check` rebuilds the same bytes. Every picture was looked at on the light and on the dark plate. The library was corrected before the build: the plate of five rows, and three pictures (the mark of a faculty, a picture cut at its edge, an anniversary mark) replaced by the university's own mark.
