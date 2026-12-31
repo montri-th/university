@@ -59,6 +59,9 @@ import {LANG} from './shell/i18n.js';
 import {createSubLevel, districtOfCode, provinceOfCode, fitArea as frameArea} from './sublevel.js';
 import {buildCampusModel, buildDistrictLevel, districtRank, renderCampusArea} from './campus-area.js';
 import {pageTitle} from './shell/title.js';
+import {installFinder} from './shell/finder.js';
+import {installLitPlaces} from './shell/lit-places.js';
+import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
 import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
@@ -928,7 +931,7 @@ function refitOnNewBuilding() {
 function applyJoin() {
   refreshJoin();
   const n = state.massing?.setHighlight(highlightIds()) || 0;
-  state.blueBuildings = n > 0;
+  state.blueBuildings = (state.lit?.features() || []).length > 0 || n > 0;
   document.querySelector('.map-panel')?.classList.toggle('has-open-building', state.blueBuildings);
   const label = $('legend-building-label');
   if (label) label.textContent = currentBuilding() ? 'อาคารที่เปิด' : campusLitOn() ? 'อาคารในกรอบวิทยาเขต' : 'อาคารของคณะ';
@@ -1360,6 +1363,7 @@ function syncCampusExtents() {
 
 function updateSpatialLayers() {
   if (!state.loaded) return;
+  state.lit?.update();
   state.terrain?.setEnabled(state.view3d && state.budget.terrain);
   const code = $('province').value;
   state.provinceLayers?.update({units: state.unitNational, selectedCode: code, focus: state.focusIds, visible: state.showAreas, metric: state.metric, bare: Boolean(state.subLevel)});
@@ -1381,7 +1385,7 @@ function updateSpatialLayers() {
   state.buildingUnits?.ensureMany(codes);
   if (!state.buildingUnits || codes.every(c => state.buildingUnits.settled(c))) {
     const zones = state.buildingUnits?.zonesFor(regions) || [];
-    state.massing?.update({regions, hosts: [], anchors, zones, enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
+    state.massing?.update({regions, hosts: litRings(), anchors, zones, enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
   }
   applyJoin();
   state.facultyLabels?.update(facultyLabelItems());
@@ -1431,11 +1435,15 @@ function buildingTarget(point) {
  * building of the open campus → a station → a campus extent → a subdistrict of the open district → a province. A click inside the selected province
  * changes nothing (pan and tilt freely).
  */
+/** The places whose buildings are coloured: those that pass the filters, while none is open. The grey buildings leave them out. */
+const litPlaces = v => (focusTarget() ? [] : state.siteNational.filter(r => r.longitude >= v.west && r.longitude <= v.east && r.latitude >= v.south && r.latitude <= v.north && hasPoint(r)).map(r => ({id: r.id, lon: r.longitude, lat: r.latitude, province: r.province, points: r.site?.points})));
+const litRings = () => state.lit?.rings() || [];
 function onMapClick(e) {
   const point = e.point;
   const s = state.pins?.hitTest(point);
   if (s) { selectSite(s.id, {fromPin: true, showPopup: true}); return; }
   if (state.panel.mode === 'building' && state.xray?.hitTest([point.x, point.y]) && frameFocus()) return;
+  if (state.lit?.at(point)) return;                       // a coloured building opens its own place
   const hit = buildingTarget(point);
   if (hit) { selectBuilding(hit.key); return; }
   const station = state.stations?.hitTest(point);
@@ -1482,6 +1490,9 @@ function installSpatialLayers() {
   catch (e) { console.warn('Subdistricts unavailable', e); }
   try { state.campusLayers = installCampusLayers(map, {beforeId: MASSING_BEFORE}); }
   catch (e) { state.campusLayers = null; console.warn('Campus layers unavailable', e); }
+  // While nothing is open, the places of a close view stand in their buildings (js/shell/lit-places.js); the grey ones leave them out.
+  try { state.lit = installLitPlaces(map, {places: litPlaces, fetchJSON, scene: LOOK, beforeId: MASSING_BEFORE, onChange: () => updateSpatialLayers(), onSelect: ({id}) => selectSite(id, {fromPin: true, showPopup: true})}); }
+  catch (e) { state.lit = null; console.warn('Place buildings unavailable', e); }
   state.massing = installMassing(map, {
     beforeId: MASSING_BEFORE,
     colors: {quiet: palette.massingQuiet, focus: palette.massingFocus, ground: palette.ground, venue: cssVar('--map-active-layer') || undefined},
@@ -2013,6 +2024,8 @@ async function init() {
     try { $('theme').value = localStorage.getItem(THEME_KEY) || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
+    state.finder = installFinder({register: FIND, context: () => ({data: state.data, index: state.index})});
     // A link to a district or a subdistrict waits a moment for the outlines of its province, so the page opens on it.
     if (openDistrict()) await Promise.race([subs.ensure(openDistrict()), new Promise(resolve => setTimeout(resolve, 2500))]);
     onOutlines.ready = true;
