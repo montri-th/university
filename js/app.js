@@ -45,7 +45,7 @@ import {squareAround, ringsBox, siteContextRegions, cameraSquare} from './region
 import {createBuildingUnitStore, cmTileUrl, CM_ATTRIBUTION} from './shell/building-units.js';
 import {presetFor, applyPreset, fitPitched, fitBuilding, twoPointBearing, screenBounds, groundAt, CAMERA, BUILDING_MAX_ZOOM} from './shell/camera.js';
 import {installVenueXray} from './shell/venue-xray.js';
-import {guardRetainedTiles, guardElevationFreeze, mapBudget, budgetPixelRatio, watchContext} from './shell/maplibre-guard.js';
+import {guardRetainedTiles, guardElevationFreeze, mapBudget, budgetPixelRatio, watchContext, mapTrouble} from './shell/maplibre-guard.js';
 import {buildBreadcrumb, renderBreadcrumb, breadcrumbText, DATASET} from './breadcrumb.js';
 import {rampLegendHTML, DELTA_SCALE} from './scales.js';
 import {TREND_MIN_BASE, arrowOf, pctText, peopleText} from './trend.js';
@@ -1771,7 +1771,7 @@ async function startMap() {
   try { await loadMapLibrary(); await forParts(near); el.hidden = true; initMap(); }
   catch (e) {
     el.hidden = false;
-    el.innerHTML = `<p>โหลดแผนที่ไม่สำเร็จ ข้อมูล ตาราง และกราฟยังใช้งานได้</p><p class="hint">${esc(e.message || '')}</p><button type="button" class="btn">ลองโหลดแผนที่ใหม่</button>`;
+    el.innerHTML = `<p>โหลดแผนที่ไม่สำเร็จ ข้อมูล ตาราง และกราฟยังใช้งานได้</p><p class="hint">${esc(mapTrouble(e))}</p><button type="button" class="btn">ลองโหลดแผนที่ใหม่</button>`;
     el.querySelector('button').onclick = event => { event.target.disabled = true; startMap(); };
     console.warn(e);
   }
